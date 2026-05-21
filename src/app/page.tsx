@@ -1,65 +1,403 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, PRESETS } from '@/types';
+import { AudioEngine } from '@/utils/audioEngine';
+import { humanize, addFills, simplify, randomize, swing, density } from '@/utils/variations';
+import { exportToMidi } from '@/utils/midiExport';
+import DrumGrid from '@/components/DrumGrid';
+import ControlPanel from '@/components/ControlPanel';
+import { Sparkles, Music, HelpCircle, ArrowRight } from 'lucide-react';
 
 export default function Home() {
+  const [mounted, setMounted] = useState(false);
+  const [grid, setGrid] = useState<DrumGridType>(createEmptyGrid());
+  const [bpm, setBpm] = useState(120);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentStep, setCurrentStep] = useState<number | null>(null);
+  const [selectedPresetId, setSelectedPresetId] = useState('');
+  
+  // Seed & Variation Params
+  const [seed, setSeed] = useState(42);
+  const [swingAmount, setSwingAmount] = useState(0);
+  const [densityFactor, setDensityFactor] = useState(0);
+
+  // Manual Storage State & Feedback Toast
+  const [hasSavedPattern, setHasSavedPattern] = useState(false);
+  const [lastAutoSaveTime, setLastAutoSaveTime] = useState('');
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+
+  const audioEngineRef = useRef<AudioEngine | null>(null);
+
+  // Toast trigger helper
+  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
+    setToast({ message, type });
+    // Auto close toast after 3 seconds
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  };
+
+  // Set mounted client side
+  useEffect(() => {
+    setMounted(true);
+    
+    // Initialize Audio Engine once
+    audioEngineRef.current = new AudioEngine();
+
+    // Check if manual save pattern exists
+    const savedPattern = localStorage.getItem('midi_drum_beat_generator_saved_pattern');
+    if (savedPattern) {
+      setHasSavedPattern(true);
+    }
+
+    // Load active draft state from localStorage on mount (fallback to legacy state key for seamless transition)
+    const savedDraft = localStorage.getItem('midi_drum_beat_generator_draft') || localStorage.getItem('midi_drum_beat_generator_state');
+    if (savedDraft) {
+      try {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed.grid) setGrid(parsed.grid);
+        if (parsed.bpm) setBpm(parsed.bpm);
+        if (parsed.seed) setSeed(parsed.seed);
+        if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
+        if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
+        if (parsed.selectedPresetId) setSelectedPresetId(parsed.selectedPresetId);
+      } catch (e) {
+        console.error('Error parsing localStorage draft state:', e);
+      }
+    }
+
+    // Initialize the auto-save display clock
+    const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+    setLastAutoSaveTime(timeStr);
+
+    return () => {
+      // Stop engine on unmount
+      if (audioEngineRef.current) {
+        audioEngineRef.current.stop();
+      }
+    };
+  }, []);
+
+  // Auto-save active draft to localStorage on modifications
+  useEffect(() => {
+    if (mounted) {
+      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId };
+      localStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
+      
+      const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+      setLastAutoSaveTime(timeStr);
+    }
+  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, mounted]);
+
+  // Sync grid & bpm changes with AudioEngine during active playback
+  useEffect(() => {
+    if (audioEngineRef.current && isPlaying) {
+      audioEngineRef.current.updateParams(grid, bpm);
+    }
+  }, [grid, bpm, isPlaying]);
+
+  // Actions
+  const handlePlayToggle = () => {
+    const engine = audioEngineRef.current;
+    if (!engine) return;
+
+    if (isPlaying) {
+      engine.stop();
+      setIsPlaying(false);
+      setCurrentStep(null);
+    } else {
+      setIsPlaying(true);
+      engine.start(grid, bpm, (step) => {
+        setCurrentStep(step);
+      });
+    }
+  };
+
+  const handleClear = () => {
+    if (window.confirm('정말로 시퀀서 그리드를 전체 초기화하시겠습니까?')) {
+      setGrid(createEmptyGrid());
+      setSelectedPresetId('');
+      showToast('그리드를 초기화했습니다.', 'info');
+    }
+  };
+
+  // Manual Storage Handlers
+  const handleSavePattern = () => {
+    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId };
+    localStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
+    setHasSavedPattern(true);
+    showToast('비트 패턴을 수동 저장했습니다! (체크포인트 생성)', 'success');
+  };
+
+  const handleLoadPattern = () => {
+    const saved = localStorage.getItem('midi_drum_beat_generator_saved_pattern');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.grid) setGrid(parsed.grid);
+        if (parsed.bpm) setBpm(parsed.bpm);
+        if (parsed.seed) setSeed(parsed.seed);
+        if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
+        if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
+        if (parsed.selectedPresetId) setSelectedPresetId(parsed.selectedPresetId);
+        showToast('저장된 비트 패턴을 성공적으로 불러왔습니다!', 'success');
+      } catch (e) {
+        console.error('Error loading manual saved pattern:', e);
+        showToast('비트 패턴을 불러오는데 실패했습니다.', 'error');
+      }
+    } else {
+      showToast('불러올 저장된 패턴이 없습니다.', 'info');
+    }
+  };
+
+  const handleClearSave = () => {
+    if (window.confirm('정말로 수동 저장된 비트 패턴을 영구 삭제하고 기본 프리셋(Hip-hop) 상태로 되돌리시겠습니까?')) {
+      localStorage.removeItem('midi_drum_beat_generator_saved_pattern');
+      setHasSavedPattern(false);
+
+      // Reset to the default preset (PRESETS[0] is Hip-hop)
+      const defaultPreset = PRESETS[0];
+      setGrid(defaultPreset.grid);
+      setBpm(defaultPreset.bpm);
+      setSelectedPresetId(defaultPreset.id);
+      setSeed(42);
+      setSwingAmount(0);
+      setDensityFactor(0);
+
+      showToast('수동 저장 데이터를 삭제하고 기본 프리셋(Hip-hop)으로 초기화했습니다.', 'info');
+    }
+  };
+
+  const handleExportMidi = () => {
+    try {
+      exportToMidi(grid, bpm, selectedPresetId);
+      showToast('MIDI file exported', 'success');
+    } catch (e) {
+      console.error('MIDI export error:', e);
+      showToast('MIDI export failed', 'error');
+    }
+  };
+
+  const handleStepToggle = (instId: InstrumentId, stepIdx: number, active: boolean) => {
+    setGrid(prev => {
+      const newGrid = { ...prev };
+      newGrid[instId] = [...prev[instId]];
+      newGrid[instId][stepIdx] = {
+        ...prev[instId][stepIdx],
+        active
+      };
+      return newGrid;
+    });
+  };
+
+  const handleAudition = (instId: InstrumentId) => {
+    if (audioEngineRef.current) {
+      audioEngineRef.current.audition(instId);
+    }
+  };
+
+  const handlePresetChange = (presetId: string) => {
+    setSelectedPresetId(presetId);
+    if (!presetId) return;
+    
+    const preset = PRESETS.find(p => p.id === presetId);
+    if (preset) {
+      setGrid(preset.grid);
+      setBpm(preset.bpm);
+      showToast(`프리셋 "${preset.name}"을 로드했습니다.`, 'info');
+    }
+  };
+
+  const handleRandomizeSeed = () => {
+    const newSeed = Math.floor(Math.random() * 9999) + 1;
+    setSeed(newSeed);
+    showToast(`새로운 무작위 시드(${newSeed})가 롤링되었습니다.`, 'info');
+  };
+
+  // Deterministic Variation Handlers
+  const handleApplyHumanize = () => {
+    setGrid(prev => humanize(prev, seed));
+    showToast('Humanize 변형을 비트에 결합했습니다.', 'success');
+  };
+
+  const handleApplyFills = () => {
+    setGrid(prev => addFills(prev, seed));
+    showToast('마디 마지막에 Fills 연타를 추가했습니다.', 'success');
+  };
+
+  const handleApplySimplify = () => {
+    setGrid(prev => simplify(prev, seed));
+    showToast('비트를 미니멀하게 정리(Simplify)했습니다.', 'success');
+  };
+
+  const handleApplyRandomize = () => {
+    setGrid(prev => randomize(prev, seed));
+    showToast('일부 스텝을 무작위 토글(Randomize)했습니다.', 'success');
+  };
+
+  const handleApplySwing = () => {
+    setGrid(prev => swing(prev, swingAmount, bpm));
+    showToast(`Swing 강도(${swingAmount}%)를 비트에 적용했습니다.`, 'success');
+  };
+
+  const handleApplyDensity = () => {
+    setGrid(prev => density(prev, densityFactor, seed));
+    showToast(`Density 강도(${densityFactor > 0 ? '+' : ''}${densityFactor})를 비트에 적용했습니다.`, 'success');
+  };
+
+  // Avoid hydration mismatch by rendering a loader skeleton
+  if (!mounted) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+          <span className="text-sm font-medium tracking-wide">Loading Audio Engine...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-slate-950 text-slate-100 font-sans pb-16">
+      
+      {/* Decorative gradient background glows */}
+      <div className="pointer-events-none absolute -top-40 -left-40 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute top-1/3 -right-40 h-96 w-96 rounded-full bg-rose-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 left-1/4 h-[500px] w-[500px] rounded-full bg-indigo-900/5 blur-3xl" />
+
+      {/* Main Container */}
+      <main className="mx-auto max-w-6xl px-4 pt-10 md:px-6 md:pt-16">
+        
+        {/* Header Title Section */}
+        <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-3.5 py-1 text-xs font-semibold text-indigo-400">
+              <Music size={12} />
+              <span>Next.js Drum Machine v1.0 (MVP)</span>
+            </div>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl bg-gradient-to-r from-indigo-400 via-purple-400 to-rose-400 bg-clip-text text-transparent">
+              MIDI Drum Beat Generator
+            </h1>
+            <p className="mt-2 text-sm text-slate-400 max-w-xl">
+              AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드럼 MIDI 패턴을 생성하는 브라우저 전용 비트 생성기입니다.
+            </p>
+          </div>
+          
+          {/* Audio State Badge */}
+          <div className="flex items-center justify-center md:justify-end gap-2 text-xs font-medium text-slate-400 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl backdrop-blur-md">
+            <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
+            <span>Audio Context: {audioEngineRef.current?.getAudioContext() ? 'Active' : 'Offline'}</span>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Outer Sequencer Layout */}
+        <div className="space-y-6">
+          
+          {/* 16-Step Drum Grid Component */}
+          <DrumGrid
+            grid={grid}
+            currentStep={currentStep}
+            isPlaying={isPlaying}
+            onStepToggle={handleStepToggle}
+            onAudition={handleAudition}
+          />
+
+          {/* Controls & Variations Panel */}
+          <ControlPanel
+            bpm={bpm}
+            onBpmChange={setBpm}
+            isPlaying={isPlaying}
+            onPlayToggle={handlePlayToggle}
+            onClear={handleClear}
+            selectedPresetId={selectedPresetId}
+            onPresetChange={handlePresetChange}
+            onSavePattern={handleSavePattern}
+            onLoadPattern={handleLoadPattern}
+            onClearSave={handleClearSave}
+            hasSavedPattern={hasSavedPattern}
+            lastAutoSaveTime={lastAutoSaveTime}
+            onExportMidi={handleExportMidi}
+            seed={seed}
+            onSeedChange={setSeed}
+            onRandomizeSeed={handleRandomizeSeed}
+            onApplyHumanize={handleApplyHumanize}
+            onApplyFills={handleApplyFills}
+            onApplySimplify={handleApplySimplify}
+            onApplyRandomize={handleApplyRandomize}
+            swingAmount={swingAmount}
+            onSwingAmountChange={setSwingAmount}
+            onApplySwing={handleApplySwing}
+            densityFactor={densityFactor}
+            onDensityFactorChange={setDensityFactor}
+            onApplyDensity={handleApplyDensity}
+          />
+
+          {/* Informational Section (Korean instructions) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8">
+            
+            <div className="rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
+              <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <Sparkles size={14} className="text-indigo-400" />
+                <span>규칙 기반 변주 (Smart Variations) 가이드</span>
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                이 앱의 모든 비트 변주는 외부 API나 AI 서버 없이, **로컬 규칙 기반 알고리즘(Rule-based Engine)과 시드(Seed) 값**에 의해 100% 로컬 환경에서 안정적으로 동작합니다.
+                동일한 원본 비트에 **같은 Seed 값**을 입력하고 변주 버튼을 누르면 **항상 100% 동일한 결과**가 보장됩니다.
+              </p>
+              <ul className="mt-3.5 space-y-1.5 text-[11px] text-slate-400 font-medium">
+                <li className="flex items-start gap-1.5">
+                  <ArrowRight size={11} className="mt-0.5 text-indigo-400" />
+                  <span><strong>Roll Seed (🎲):</strong> 시드 값을 무작위로 변경하여 매번 색다른 변형 그루브를 만들어냅니다.</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <ArrowRight size={11} className="mt-0.5 text-indigo-400" />
+                  <span><strong>Swing & Density:</strong> 슬라이더로 강도를 조절한 뒤 <strong>Apply</strong> 버튼을 누르면 비트에 즉시 합성/반영됩니다.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
+              <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <HelpCircle size={14} className="text-indigo-400" />
+                <span>저장 및 백업 가이드</span>
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                두 가지 방식의 저장 메커니즘을 지원합니다:
+              </p>
+              <ul className="mt-3 space-y-2 text-[11px] text-slate-400">
+                <li className="flex items-start gap-1.5">
+                  <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span><strong>실시간 자동 저장 (Draft):</strong> 작업 중인 드럼 패턴과 템포가 브라우저 임시 스토리지에 실시간 동기화되어 창을 닫아도 복구됩니다. (우측에 마지막 자동 저장 시간 표시)</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <span className="mt-1 h-1.5 w-1.5 rounded-full bg-sky-500 shrink-0" />
+                  <span><strong>수동 패턴 저장 (Checkpoint):</strong> 마음에 드는 비트가 완성되었을 때 <strong>Save Pattern</strong>을 누르면 고유 체크포인트로 저장되며, 편집 도중 언제든 <strong>Load Pattern</strong>으로 되돌아갈 수 있습니다.</span>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+
         </div>
+
       </main>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl px-4 py-3.5 text-xs font-semibold shadow-lg transition-all duration-300 border backdrop-blur-md animate-bounce
+          ${toast.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 shadow-emerald-500/10' : 
+            toast.type === 'error' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400 shadow-rose-500/10' : 
+            'bg-sky-500/10 border-sky-500/30 text-sky-400 shadow-sky-500/10'}`}
+        >
+          <span className={`h-2 w-2 rounded-full ${
+            toast.type === 'success' ? 'bg-emerald-500 animate-pulse' : 
+            toast.type === 'error' ? 'bg-rose-500 animate-pulse' : 
+            'bg-sky-500 animate-pulse'
+          }`} />
+          <span>{toast.message}</span>
+        </div>
+      )}
+
     </div>
   );
 }

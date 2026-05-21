@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rule-based MIDI Drum Beat Generator
 
-## Getting Started
+AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드럼 MIDI 패턴을 생성하는 브라우저 전용 비트 생성기.
 
-First, run the development server:
+**A browser-only MIDI drum beat generator that creates editable drum patterns using presets, deterministic variation rules, and seeded randomization without any AI API or backend.**
+
+---
+
+## 주요 특징 (Key Features)
+
+- **가볍고 빠름 (Ultra-lightweight & Fast)**: 무거운 백엔드 서버나 외부 통신 없이 브라우저 오프라인 환경에서 즉시 16스텝 시퀀서와 오디오 엔진이 작동합니다.
+- **철저한 로컬 실행 & 보안 (100% Local & Secure)**: 
+  - AI API(OpenAI 등)를 사용하지 않아 토큰 비용이나 개인정보 유출 걱정이 없습니다.
+  - 사용자의 API 키 입력을 일절 받지 않으며 외부 연동을 배제해 보안 위협이 전무합니다.
+- **결정론적 규칙 변주 엔진 (Deterministic Variation Engine)**:
+  - 수학적으로 설계된 시드(Seed) 기반 난수 발생기를 사용하여, 동일한 시드와 원본 비트가 주어지면 언제 어디서나 100% 재현 가능한 드럼 변형 패턴을 만듭니다.
+  - `Humanize`, `Add Fills`, `Simplify`, `Randomize`, `Swing`, `Density` 총 6가지 스마트 변주(Smart Variations) 제공.
+- **이중화된 브라우저 저장소 (Draft & Checkpoint Storage)**:
+  - **Draft (실시간 자동 저장)**: 조작 시마다 임시 보관함에 실시간 동기화되어 새로고침 시 최종 상태 복원.
+  - **Checkpoint (수동 영구 저장)**: 마음에 드는 그루브 완성 시 `Save Pattern`으로 원하는 시점의 상태를 안전하게 영구 저장 및 복원.
+- **표준 MIDI 익스포트 (MIDI Export)**:
+  - 16스텝 드럼 패턴을 General MIDI(GM) 드럼 노트 표준 규격(Kick=36, Snare=38, Hat=42/46, Clap=39)에 맞춰 `.mid` 파일로 즉시 다운로드합니다.
+  - DAW(Ableton, Cubase, FL Studio 등) 또는 Suno/Udio 등 다른 작업 도구에 바로 가져가 즉시 보조 데이터로 쓸 수 있습니다.
+
+---
+
+## 기술 스택 (Technology Stack)
+
+- **Framework**: Next.js (App Router, Client-side heavy)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **Audio Engine**: Web Audio API (합성 기반 킥, 스네어, 클랩, 하이햇 엔진 탑재)
+- **MIDI Compiler**: `midi-writer-js` (순수 브라우저 컴파일 방식)
+
+---
+
+## 시작하기 (Getting Started)
+
+프로젝트를 로컬 환경에서 실행하는 방법입니다.
 
 ```bash
+# 의존성 패키지 설치
+npm install
+
+# 개발 서버 시작
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 `http://localhost:3000`으로 접속하여 드럼 비트 머신을 실행합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 빌드 및 검증 (Build & Validation)
 
-## Learn More
+TypeScript 컴파일 검사 및 번들링 최적화 빌드가 잘 동작하는지 확인합니다.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+```

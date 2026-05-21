@@ -1,0 +1,395 @@
+'use client';
+
+import React from 'react';
+import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download } from 'lucide-react';
+import { PRESETS } from '@/types';
+
+interface ControlPanelProps {
+  bpm: number;
+  onBpmChange: (bpm: number) => void;
+  isPlaying: boolean;
+  onPlayToggle: () => void;
+  onClear: () => void;
+  selectedPresetId: string;
+  onPresetChange: (presetId: string) => void;
+  
+  // Manual Save/Load UX
+  onSavePattern: () => void;
+  onLoadPattern: () => void;
+  onClearSave: () => void;
+  hasSavedPattern: boolean;
+  lastAutoSaveTime: string;
+  
+  // MIDI Export
+  onExportMidi: () => void;
+  
+  // Seed Control
+  seed: number;
+  onSeedChange: (seed: number) => void;
+  onRandomizeSeed: () => void;
+  
+  // Variations Action Callbacks
+  onApplyHumanize: () => void;
+  onApplyFills: () => void;
+  onApplySimplify: () => void;
+  onApplyRandomize: () => void;
+  
+  // Swing & Density Slider States
+  swingAmount: number;
+  onSwingAmountChange: (swing: number) => void;
+  onApplySwing: () => void;
+  
+  densityFactor: number;
+  onDensityFactorChange: (density: number) => void;
+  onApplyDensity: () => void;
+}
+
+export default function ControlPanel({
+  bpm,
+  onBpmChange,
+  isPlaying,
+  onPlayToggle,
+  onClear,
+  selectedPresetId,
+  onPresetChange,
+  onSavePattern,
+  onLoadPattern,
+  onClearSave,
+  hasSavedPattern,
+  lastAutoSaveTime,
+  onExportMidi,
+  seed,
+  onSeedChange,
+  onRandomizeSeed,
+  onApplyHumanize,
+  onApplyFills,
+  onApplySimplify,
+  onApplyRandomize,
+  swingAmount,
+  onSwingAmountChange,
+  onApplySwing,
+  densityFactor,
+  onDensityFactorChange,
+  onApplyDensity
+}: ControlPanelProps) {
+  return (
+    <div className="flex flex-col gap-6 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5 backdrop-blur-xl md:p-6">
+      
+      {/* Top Section: Action Buttons, Save Status, BPM, Presets */}
+      <div className="flex flex-col gap-4">
+        
+        {/* Buttons & Status Row */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          
+          {/* Button Group */}
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            <button
+              onClick={onPlayToggle}
+              className={`flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs md:text-sm font-semibold tracking-wide transition-all duration-300 shadow-md ${
+                isPlaying
+                  ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/20 text-white'
+                  : 'bg-indigo-500 hover:bg-indigo-600 shadow-indigo-500/20 text-white'
+              }`}
+            >
+              {isPlaying ? (
+                <>
+                  <Square size={14} fill="currentColor" />
+                  <span>STOP</span>
+                </>
+              ) : (
+                <>
+                  <Play size={14} fill="currentColor" />
+                  <span>PLAY</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={onClear}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-800/40 px-3.5 py-3 text-xs font-semibold text-slate-300 transition-all hover:bg-slate-800 hover:text-white"
+              title="Clear all steps in the grid"
+            >
+              <RotateCcw size={13} />
+              <span>Reset Grid</span>
+            </button>
+
+            <button
+              onClick={onSavePattern}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-3 text-xs font-semibold text-emerald-400 transition-all hover:bg-emerald-500/20 hover:border-emerald-500/30"
+              title="Save current pattern as permanent checkpoint"
+            >
+              <Save size={13} />
+              <span>Save Pattern</span>
+            </button>
+
+            <button
+              onClick={onLoadPattern}
+              disabled={!hasSavedPattern}
+              className={`flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-3 text-xs font-semibold transition-all ${
+                hasSavedPattern
+                  ? 'border-sky-500/20 bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/30'
+                  : 'border-slate-800 bg-slate-900/20 text-slate-600 cursor-not-allowed'
+              }`}
+              title={hasSavedPattern ? "Load pattern from permanent checkpoint" : "No saved pattern available"}
+            >
+              <FolderOpen size={13} />
+              <span>Load Pattern</span>
+            </button>
+
+            <button
+              onClick={onClearSave}
+              disabled={!hasSavedPattern}
+              className={`flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-3 text-xs font-semibold transition-all ${
+                hasSavedPattern
+                  ? 'border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:border-rose-500/30'
+                  : 'border-slate-800 bg-slate-900/20 text-slate-600 cursor-not-allowed'
+              }`}
+              title={hasSavedPattern ? "Delete saved pattern and reset to default" : "No saved pattern to delete"}
+            >
+              <Trash2 size={13} />
+              <span>Clear Save</span>
+            </button>
+
+            <button
+              onClick={onExportMidi}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-3.5 py-3 text-xs font-semibold text-indigo-400 transition-all hover:bg-indigo-500/20 hover:border-indigo-500/30 shadow-sm"
+              title="Export current pattern to .mid file"
+            >
+              <Download size={13} />
+              <span>Export MIDI</span>
+            </button>
+          </div>
+
+          {/* Auto-saved timestamp next to controls */}
+          {lastAutoSaveTime && (
+            <div className="flex items-center gap-1.5 text-[11px] md:text-xs font-medium text-slate-400 bg-slate-950/40 border border-slate-850 px-3 py-2 rounded-xl backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Auto-saved {lastAutoSaveTime}</span>
+            </div>
+          )}
+
+        </div>
+
+        {/* BPM & Preset Selectors Row */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-t border-slate-800/40 pt-4">
+          
+          {/* BPM Slider */}
+          <div className="flex flex-1 flex-col gap-1.5 sm:max-w-xs">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+              <span>TEMPO (BPM)</span>
+              <span className="font-mono text-sm font-semibold text-indigo-400">{bpm}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min="60"
+                max="200"
+                value={bpm}
+                onChange={(e) => onBpmChange(parseInt(e.target.value))}
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-indigo-500"
+              />
+            </div>
+          </div>
+
+          {/* Preset Selector */}
+          <div className="flex flex-col gap-1.5 sm:max-w-[180px] w-full">
+            <label className="text-xs font-medium text-slate-400">LOAD PRESET</label>
+            <select
+              value={selectedPresetId}
+              onChange={(e) => onPresetChange(e.target.value)}
+              className="rounded-xl border border-slate-700 bg-slate-850 py-2.5 px-3 text-sm font-medium text-slate-200 outline-none transition-colors hover:border-slate-600 focus:border-indigo-500"
+            >
+              <option value="">-- Choose Preset --</option>
+              {PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name} ({preset.bpm} BPM)
+                </option>
+              ))}
+            </select>
+          </div>
+
+        </div>
+
+      </div>
+
+      <hr className="border-slate-800/60" />
+
+      {/* Seed Controller Section */}
+      <div className="flex flex-col gap-3 rounded-xl bg-slate-950/40 p-4 border border-slate-800/40">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-slate-300 uppercase tracking-wide">Deterministic Seed Control</span>
+            <div className="group relative">
+              <HelpCircle size={13} className="text-slate-500 cursor-help" />
+              <div className="absolute bottom-full left-1/2 z-20 mb-2 w-64 -translate-x-1/2 rounded bg-slate-950 p-2 text-[10px] text-slate-400 shadow-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none border border-slate-800">
+                Determines the exact patterns generated. Same seed + same buttons = identical beats!
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onRandomizeSeed}
+              className="flex items-center justify-center gap-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-[11px] font-medium text-indigo-400 hover:bg-indigo-500/20 transition-all"
+            >
+              <Shuffle size={11} />
+              <span>Roll Seed</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <input
+            type="number"
+            value={seed}
+            onChange={(e) => onSeedChange(Math.max(1, parseInt(e.target.value) || 1))}
+            className="w-full rounded-lg border border-slate-800 bg-slate-900/60 py-2 px-3 text-sm font-semibold font-mono text-indigo-300 outline-none focus:border-indigo-500/50"
+            min="1"
+          />
+        </div>
+      </div>
+
+      {/* Variations Section */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <Sparkles size={14} className="text-indigo-400" />
+          <span>Deterministic Variations</span>
+        </div>
+
+        {/* 2x2 or Responsive Grid for variations */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+          
+          {/* Box 1: Humanize */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
+            <div>
+              <h4 className="text-xs font-bold text-slate-200">1. Humanize</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Adds micro timing offsets (±8ms) and minor volume changes for a natural feel.
+              </p>
+            </div>
+            <button
+              onClick={onApplyHumanize}
+              className="mt-3 w-full rounded-lg bg-slate-800 py-2 text-xs font-semibold text-indigo-400 border border-slate-700 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all"
+            >
+              Apply Humanize
+            </button>
+          </div>
+
+          {/* Box 2: Add Fills */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
+            <div>
+              <h4 className="text-xs font-bold text-slate-200">2. Add Fills</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Inserts a Snare or Closed Hat crescendo roll at steps 14 and 15.
+              </p>
+            </div>
+            <button
+              onClick={onApplyFills}
+              className="mt-3 w-full rounded-lg bg-slate-800 py-2 text-xs font-semibold text-indigo-400 border border-slate-700 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all"
+            >
+              Apply Fills
+            </button>
+          </div>
+
+          {/* Box 3: Simplify */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
+            <div>
+              <h4 className="text-xs font-bold text-slate-200">3. Simplify</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Filters out non-essential syncopations to create a cleaner, basic groove.
+              </p>
+            </div>
+            <button
+              onClick={onApplySimplify}
+              className="mt-3 w-full rounded-lg bg-slate-800 py-2 text-xs font-semibold text-indigo-400 border border-slate-700 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all"
+            >
+              Apply Simplify
+            </button>
+          </div>
+
+          {/* Box 4: Randomize */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
+            <div>
+              <h4 className="text-xs font-bold text-slate-200">4. Randomize</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Toggles 3-7 steps randomly based on seed.
+              </p>
+            </div>
+            <button
+              onClick={onApplyRandomize}
+              className="mt-3 w-full rounded-lg bg-slate-800 py-2 text-xs font-semibold text-indigo-400 border border-slate-700 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all"
+            >
+              Apply Randomize
+            </button>
+          </div>
+
+          {/* Box 5: Swing (Slider + Apply) */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
+            <div>
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-200">5. Swing</h4>
+                <span className="font-mono text-[11px] font-semibold text-indigo-400">{swingAmount}%</span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Delays even-numbered steps to introduce a shuffle feel.
+              </p>
+              <div className="mt-2.5">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={swingAmount}
+                  onChange={(e) => onSwingAmountChange(parseInt(e.target.value))}
+                  className="h-1 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-indigo-500"
+                />
+              </div>
+            </div>
+            <button
+              onClick={onApplySwing}
+              className="mt-3 w-full rounded-lg bg-indigo-500 py-2 text-xs font-semibold text-white hover:bg-indigo-600 transition-all shadow-md shadow-indigo-500/10"
+            >
+              Apply Swing
+            </button>
+          </div>
+
+          {/* Box 6: Density (Slider + Apply) */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
+            <div>
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-200">6. Density</h4>
+                <span className={`font-mono text-[11px] font-semibold ${
+                  densityFactor > 0 ? 'text-emerald-400' : densityFactor < 0 ? 'text-rose-400' : 'text-slate-400'
+                }`}>
+                  {densityFactor > 0 ? `+${densityFactor}` : densityFactor}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Adds notes (+) or removes notes (-) deterministically.
+              </p>
+              <div className="mt-2.5">
+                <input
+                  type="range"
+                  min="-5"
+                  max="5"
+                  step="1"
+                  value={densityFactor}
+                  onChange={(e) => onDensityFactorChange(parseInt(e.target.value))}
+                  className="h-1 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-indigo-500"
+                />
+              </div>
+            </div>
+            <button
+              onClick={onApplyDensity}
+              className="mt-3 w-full rounded-lg bg-indigo-500 py-2 text-xs font-semibold text-white hover:bg-indigo-600 transition-all shadow-md shadow-indigo-500/10"
+            >
+              Apply Density
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  );
+}
