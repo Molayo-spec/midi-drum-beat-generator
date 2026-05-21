@@ -278,7 +278,8 @@ export class AudioEngine {
       }, Math.max(0, callbackTimeMs));
 
       this.nextNoteTime += stepDuration;
-      this.currentStep = (this.currentStep + 1) % 16;
+      const patternLength = this.grid['kick']?.length || 16;
+      this.currentStep = (this.currentStep + 1) % patternLength;
     }
   }
 

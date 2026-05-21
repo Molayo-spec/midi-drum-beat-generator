@@ -42,6 +42,28 @@ export const cloneGrid = (grid: DrumGrid): DrumGrid => {
   return newGrid;
 };
 
+// Resize grid to target length (repeating if expanded, truncating if shrunk)
+export const resizeGrid = (grid: DrumGrid, targetLength: number): DrumGrid => {
+  const newGrid = {} as DrumGrid;
+  const currentLength = grid['kick']?.length || 16;
+  
+  (Object.keys(grid) as InstrumentId[]).forEach(inst => {
+    if (targetLength > currentLength) {
+      // Expand: repeat current pattern
+      const steps: Step[] = [];
+      const repeatCount = Math.ceil(targetLength / currentLength);
+      for (let i = 0; i < repeatCount; i++) {
+        steps.push(...grid[inst].map(step => ({ ...step })));
+      }
+      newGrid[inst] = steps.slice(0, targetLength);
+    } else {
+      // Shrink: truncate
+      newGrid[inst] = grid[inst].slice(0, targetLength).map(step => ({ ...step }));
+    }
+  });
+  return newGrid;
+};
+
 // 1. Humanize: Adds slight random offsets to velocity and timing
 export const humanize = (grid: DrumGrid, seed: number): DrumGrid => {
   const output = cloneGrid(grid);
@@ -63,34 +85,45 @@ export const humanize = (grid: DrumGrid, seed: number): DrumGrid => {
   return output;
 };
 
-// 2. Add Fills: Inserts standard fills at the end of the 16-step grid
+// 2. Add Fills: Inserts standard fills at the end of the pattern length
 export const addFills = (grid: DrumGrid, seed: number): DrumGrid => {
   const output = cloneGrid(grid);
   const rnd = new SeededRandom(seed);
+
+  const totalSteps = output.snare.length;
 
   // Decide if we do a Snare fill, Closed Hat roll, or both
   const fillType = rnd.nextInt(0, 2);
 
   if (fillType === 0 || fillType === 2) {
-    // Snare fill at steps 12, 13, 14, 15
-    const snareSteps = [12, 13, 14, 15];
+    // Snare fill at the last 4 steps
+    const snareSteps = [totalSteps - 4, totalSteps - 3, totalSteps - 2, totalSteps - 1];
     snareSteps.forEach((stepIdx, i) => {
-      output.snare[stepIdx].active = true;
-      // Crescendo velocity: 70 -> 85 -> 100 -> 115
-      output.snare[stepIdx].velocity = 70 + i * 15;
-      output.snare[stepIdx].offset = rnd.nextInt(-4, 4); // tight timing
+      if (stepIdx >= 0 && stepIdx < totalSteps) {
+        output.snare[stepIdx].active = true;
+        // Crescendo velocity: 70 -> 85 -> 100 -> 115
+        output.snare[stepIdx].velocity = 70 + i * 15;
+        output.snare[stepIdx].offset = rnd.nextInt(-4, 4); // tight timing
+      }
     });
   }
 
   if (fillType === 1 || fillType === 2) {
-    // Hat fill (rapid roll on steps 14, 15)
-    output.closedHat[14].active = true;
-    output.closedHat[14].velocity = 95;
-    output.closedHat[14].offset = -15; // slightly rushed
+    // Hat fill (rapid roll on the last 2 steps)
+    const stepA = totalSteps - 2;
+    const stepB = totalSteps - 1;
 
-    output.closedHat[15].active = true;
-    output.closedHat[15].velocity = 110;
-    output.closedHat[15].offset = 0;
+    if (stepA >= 0 && stepA < totalSteps) {
+      output.closedHat[stepA].active = true;
+      output.closedHat[stepA].velocity = 95;
+      output.closedHat[stepA].offset = -15; // slightly rushed
+    }
+
+    if (stepB >= 0 && stepB < totalSteps) {
+      output.closedHat[stepB].active = true;
+      output.closedHat[stepB].velocity = 110;
+      output.closedHat[stepB].offset = 0;
+    }
   }
 
   return output;
@@ -105,8 +138,8 @@ export const simplify = (grid: DrumGrid, seed: number): DrumGrid => {
   // - Kick at 0 or 8
   // - Snare/Clap at 4 or 12
   const isCoreStep = (inst: InstrumentId, idx: number): boolean => {
-    if (inst === 'kick' && (idx === 0 || idx === 8)) return true;
-    if ((inst === 'snare' || inst === 'clap') && (idx === 4 || idx === 12)) return true;
+    if (inst === 'kick' && (idx % 8 === 0)) return true;
+    if ((inst === 'snare' || inst === 'clap') && (idx % 8 === 4)) return true;
     return false;
   };
 
@@ -135,7 +168,8 @@ export const randomize = (grid: DrumGrid, seed: number): DrumGrid => {
 
   for (let i = 0; i < numModifications; i++) {
     const inst = instruments[rnd.nextInt(0, instruments.length - 1)];
-    const stepIdx = rnd.nextInt(0, 15);
+    const totalSteps = output[inst].length;
+    const stepIdx = rnd.nextInt(0, totalSteps - 1);
 
     const step = output[inst][stepIdx];
     if (step.active) {

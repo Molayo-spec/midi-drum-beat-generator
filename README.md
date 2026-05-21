@@ -8,18 +8,22 @@ AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드
 
 ## 주요 특징 (Key Features)
 
-- **가볍고 빠름 (Ultra-lightweight & Fast)**: 무거운 백엔드 서버나 외부 통신 없이 브라우저 오프라인 환경에서 즉시 16스텝 시퀀서와 오디오 엔진이 작동합니다.
+- **가볍고 빠름 (Ultra-lightweight & Fast)**: 무거운 백엔드 서버나 외부 통신 없이 브라우저 오프라인 환경에서 즉시 16/32/64스텝 시퀀서와 오디오 엔진이 작동합니다.
+- **다양한 패턴 길이 제공 (Pattern Length Extension)**:
+  - 16 steps (1 bar), 32 steps (2 bars), 64 steps (4 bars) 중 원하는 길이를 선택하여 유연하게 드럼 비트를 빌드할 수 있습니다.
+  - 모바일이나 작은 화면에서도 깨지지 않도록 부드러운 가로 스크롤을 탑재했습니다.
 - **철저한 로컬 실행 & 보안 (100% Local & Secure)**: 
   - AI API(OpenAI 등)를 사용하지 않아 토큰 비용이나 개인정보 유출 걱정이 없습니다.
   - 사용자의 API 키 입력을 일절 받지 않으며 외부 연동을 배제해 보안 위협이 전무합니다.
 - **결정론적 규칙 변주 엔진 (Deterministic Variation Engine)**:
   - 수학적으로 설계된 시드(Seed) 기반 난수 발생기를 사용하여, 동일한 시드와 원본 비트가 주어지면 언제 어디서나 100% 재현 가능한 드럼 변형 패턴을 만듭니다.
-  - `Humanize`, `Add Fills`, `Simplify`, `Randomize`, `Swing`, `Density` 총 6가지 스마트 변주(Smart Variations) 제공.
+  - `Humanize`, `Add Fills`, `Simplify`, `Randomize`, `Swing`, `Density` 총 6가지 스마트 변주(Smart Variations) 제공하며, 확장된 패턴 길이(32/64 steps)에 맞춰 자동으로 비례 대응합니다. (특히 Fills는 항상 전체 마디 끝자락에 정확히 위치하게 됨)
 - **이중화된 브라우저 저장소 (Draft & Checkpoint Storage)**:
-  - **Draft (실시간 자동 저장)**: 조작 시마다 임시 보관함에 실시간 동기화되어 새로고침 시 최종 상태 복원.
+  - **Draft (실시간 자동 저장)**: 조작 시마다 임시 보관함에 실시간 동기화되어 새로고침 시 최종 상태(설정한 패턴 길이 포함) 복원.
   - **Checkpoint (수동 영구 저장)**: 마음에 드는 그루브 완성 시 `Save Pattern`으로 원하는 시점의 상태를 안전하게 영구 저장 및 복원.
 - **표준 MIDI 익스포트 (MIDI Export)**:
-  - 16스텝 드럼 패턴을 General MIDI(GM) 드럼 노트 표준 규격(Kick=36, Snare=38, Hat=42/46, Clap=39)에 맞춰 `.mid` 파일로 즉시 다운로드합니다.
+  - 현재 시퀀서 길이에 알맞게 General MIDI(GM) 드럼 노트 표준 규격(Kick=36, Snare=38, Hat=42/46, Clap=39, fixed Channel 10)의 `.mid` 파일로 즉시 다운로드합니다.
+  - 다운로드 파일명에 마디 정보(예: `-1bar`, `-2bars`, `-4bars`)가 자동으로 표시됩니다.
   - DAW(Ableton, Cubase, FL Studio 등) 또는 Suno/Udio 등 다른 작업 도구에 바로 가져가 즉시 보조 데이터로 쓸 수 있습니다.
 
 ---
@@ -28,7 +32,7 @@ AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드
 
 - **Framework**: Next.js (App Router, Client-side heavy)
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS
+- **Styling**: Vanilla CSS (Tailwind CSS)
 - **Audio Engine**: Web Audio API (합성 기반 킥, 스네어, 클랩, 하이햇 엔진 탑재)
 - **MIDI Compiler**: `midi-writer-js` (순수 브라우저 컴파일 방식)
 

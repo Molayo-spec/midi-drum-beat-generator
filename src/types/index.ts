@@ -31,12 +31,12 @@ export const INSTRUMENTS: InstrumentDetail[] = [
   { id: 'clap', name: 'Clap', note: 39, color: 'bg-cyan-500', lightColor: 'text-cyan-400' },
 ];
 
-export const createEmptyGrid = (): DrumGrid => {
+export const createEmptyGrid = (length: number = 16): DrumGrid => {
   const instruments: InstrumentId[] = ['kick', 'snare', 'closedHat', 'openHat', 'clap'];
   const grid = {} as DrumGrid;
   
   instruments.forEach(inst => {
-    grid[inst] = Array.from({ length: 16 }, () => ({
+    grid[inst] = Array.from({ length }, () => ({
       active: false,
       velocity: 100,
       offset: 0

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, PRESETS } from '@/types';
 import { AudioEngine } from '@/utils/audioEngine';
-import { humanize, addFills, simplify, randomize, swing, density } from '@/utils/variations';
+import { humanize, addFills, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
 import { exportToMidi } from '@/utils/midiExport';
 import DrumGrid from '@/components/DrumGrid';
 import ControlPanel from '@/components/ControlPanel';
@@ -21,6 +21,7 @@ export default function Home() {
   const [seed, setSeed] = useState(42);
   const [swingAmount, setSwingAmount] = useState(0);
   const [densityFactor, setDensityFactor] = useState(0);
+  const [patternLength, setPatternLength] = useState(16);
 
   // Manual Storage State & Feedback Toast
   const [hasSavedPattern, setHasSavedPattern] = useState(false);
@@ -61,6 +62,10 @@ export default function Home() {
         if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
         if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
         if (parsed.selectedPresetId) setSelectedPresetId(parsed.selectedPresetId);
+        
+        // Restore patternLength or fallback to 16
+        const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
+        setPatternLength(restoredLength);
       } catch (e) {
         console.error('Error parsing localStorage draft state:', e);
       }
@@ -81,13 +86,13 @@ export default function Home() {
   // Auto-save active draft to localStorage on modifications
   useEffect(() => {
     if (mounted) {
-      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId };
+      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength };
       localStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
       
       const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
       setLastAutoSaveTime(timeStr);
     }
-  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, mounted]);
+  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, mounted]);
 
   // Sync grid & bpm changes with AudioEngine during active playback
   useEffect(() => {
@@ -115,7 +120,7 @@ export default function Home() {
 
   const handleClear = () => {
     if (window.confirm('정말로 시퀀서 그리드를 전체 초기화하시겠습니까?')) {
-      setGrid(createEmptyGrid());
+      setGrid(createEmptyGrid(patternLength));
       setSelectedPresetId('');
       showToast('그리드를 초기화했습니다.', 'info');
     }
@@ -123,7 +128,7 @@ export default function Home() {
 
   // Manual Storage Handlers
   const handleSavePattern = () => {
-    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId };
+    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength };
     localStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
     setHasSavedPattern(true);
     showToast('비트 패턴을 수동 저장했습니다! (체크포인트 생성)', 'success');
@@ -140,6 +145,10 @@ export default function Home() {
         if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
         if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
         if (parsed.selectedPresetId) setSelectedPresetId(parsed.selectedPresetId);
+        
+        const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
+        setPatternLength(restoredLength);
+
         showToast('저장된 비트 패턴을 성공적으로 불러왔습니다!', 'success');
       } catch (e) {
         console.error('Error loading manual saved pattern:', e);
@@ -157,6 +166,7 @@ export default function Home() {
 
       // Reset to the default preset (PRESETS[0] is Hip-hop)
       const defaultPreset = PRESETS[0];
+      setPatternLength(16); // Reset length to 16
       setGrid(defaultPreset.grid);
       setBpm(defaultPreset.bpm);
       setSelectedPresetId(defaultPreset.id);
@@ -202,10 +212,17 @@ export default function Home() {
     
     const preset = PRESETS.find(p => p.id === presetId);
     if (preset) {
-      setGrid(preset.grid);
+      const expandedGrid = resizeGrid(preset.grid, patternLength);
+      setGrid(expandedGrid);
       setBpm(preset.bpm);
       showToast(`프리셋 "${preset.name}"을 로드했습니다.`, 'info');
     }
+  };
+
+  const handlePatternLengthChange = (newLength: number) => {
+    setPatternLength(newLength);
+    setGrid(prev => resizeGrid(prev, newLength));
+    showToast(`패턴 길이를 ${newLength} 스텝으로 변경했습니다.`, 'info');
   };
 
   const handleRandomizeSeed = () => {
@@ -311,6 +328,8 @@ export default function Home() {
             onClear={handleClear}
             selectedPresetId={selectedPresetId}
             onPresetChange={handlePresetChange}
+            patternLength={patternLength}
+            onPatternLengthChange={handlePatternLengthChange}
             onSavePattern={handleSavePattern}
             onLoadPattern={handleLoadPattern}
             onClearSave={handleClearSave}

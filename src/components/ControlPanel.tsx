@@ -13,6 +13,10 @@ interface ControlPanelProps {
   selectedPresetId: string;
   onPresetChange: (presetId: string) => void;
   
+  // Pattern Length
+  patternLength: number;
+  onPatternLengthChange: (length: number) => void;
+  
   // Manual Save/Load UX
   onSavePattern: () => void;
   onLoadPattern: () => void;
@@ -52,6 +56,8 @@ export default function ControlPanel({
   onClear,
   selectedPresetId,
   onPresetChange,
+  patternLength,
+  onPatternLengthChange,
   onSavePattern,
   onLoadPattern,
   onClearSave,
@@ -170,7 +176,7 @@ export default function ControlPanel({
 
         </div>
 
-        {/* BPM & Preset Selectors Row */}
+        {/* BPM & Selector Controls Row */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-t border-slate-800/40 pt-4">
           
           {/* BPM Slider */}
@@ -191,21 +197,38 @@ export default function ControlPanel({
             </div>
           </div>
 
-          {/* Preset Selector */}
-          <div className="flex flex-col gap-1.5 sm:max-w-[180px] w-full">
-            <label className="text-xs font-medium text-slate-400">LOAD PRESET</label>
-            <select
-              value={selectedPresetId}
-              onChange={(e) => onPresetChange(e.target.value)}
-              className="rounded-xl border border-slate-700 bg-slate-850 py-2.5 px-3 text-sm font-medium text-slate-200 outline-none transition-colors hover:border-slate-600 focus:border-indigo-500"
-            >
-              <option value="">-- Choose Preset --</option>
-              {PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.name} ({preset.bpm} BPM)
-                </option>
-              ))}
-            </select>
+          {/* Selector Dropdowns Group */}
+          <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap w-full sm:w-auto">
+            {/* Pattern Length Selector */}
+            <div className="flex flex-col gap-1.5 min-w-[150px] w-full sm:w-auto">
+              <label className="text-xs font-medium text-slate-400">PATTERN LENGTH</label>
+              <select
+                value={patternLength}
+                onChange={(e) => onPatternLengthChange(parseInt(e.target.value))}
+                className="rounded-xl border border-slate-700 bg-slate-850 py-2.5 px-3 text-sm font-medium text-slate-200 outline-none transition-colors hover:border-slate-600 focus:border-indigo-500 w-full"
+              >
+                <option value={16}>16 steps / 1 bar</option>
+                <option value={32}>32 steps / 2 bars</option>
+                <option value={64}>64 steps / 4 bars</option>
+              </select>
+            </div>
+
+            {/* Preset Selector */}
+            <div className="flex flex-col gap-1.5 min-w-[180px] w-full sm:w-auto">
+              <label className="text-xs font-medium text-slate-400">LOAD PRESET</label>
+              <select
+                value={selectedPresetId}
+                onChange={(e) => onPresetChange(e.target.value)}
+                className="rounded-xl border border-slate-700 bg-slate-850 py-2.5 px-3 text-sm font-medium text-slate-200 outline-none transition-colors hover:border-slate-600 focus:border-indigo-500 w-full"
+              >
+                <option value="">-- Choose Preset --</option>
+                {PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.name} ({preset.bpm} BPM)
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
         </div>

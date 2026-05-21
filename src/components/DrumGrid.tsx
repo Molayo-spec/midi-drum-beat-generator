@@ -22,6 +22,8 @@ export default function DrumGrid({
   const [isMouseDown, setIsMouseDown] = useState(false);
   const [dragMode, setDragMode] = useState<boolean | null>(null);
 
+  const patternLength = grid['kick']?.length || 16;
+
   // Global mouse up event listener to cancel drag-selection safely
   useEffect(() => {
     const handleMouseUp = () => {
@@ -48,11 +50,17 @@ export default function DrumGrid({
   return (
     <div className="w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 backdrop-blur-xl md:p-6">
       {/* Scrollable Container for mobile devices */}
-      <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
-        <div className="min-w-[640px] select-none space-y-3">
+      <div 
+        className="overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent pb-3"
+        style={{ scrollbarGutter: 'stable' }}
+      >
+        <div 
+          className="select-none space-y-3"
+          style={{ minWidth: `${120 + patternLength * 40 - 4}px` }}
+        >
           
           {/* Header step numbers */}
-          <div className="flex items-center">
+          <div className="flex items-center h-10 md:h-12 gap-2">
             {/* Left spacing to align with instrument labels */}
             <div className="w-28 flex-shrink-0 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Instruments
@@ -60,10 +68,10 @@ export default function DrumGrid({
             
             {/* Step numbers */}
             <div 
-              className="grid flex-1 gap-1 md:gap-1.5"
-              style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}
+              className="grid flex-1 gap-1"
+              style={{ gridTemplateColumns: `repeat(${patternLength}, 36px)` }}
             >
-              {Array.from({ length: 16 }).map((_, idx) => {
+              {Array.from({ length: patternLength }).map((_, idx) => {
                 const isCurrent = currentStep === idx && isPlaying;
                 // Grouping steps in beats (1-4, 5-8, 9-12, 13-16) for visual clarity
                 const isBeatStart = idx % 4 === 0;
@@ -71,19 +79,19 @@ export default function DrumGrid({
                 return (
                   <div
                     key={idx}
-                    className={`flex flex-col items-center py-1 transition-all duration-200 ${
+                    className={`flex flex-col items-center justify-center py-1 w-9 flex-shrink-0 transition-colors duration-250 ${
                       isCurrent 
-                        ? 'text-white scale-110 font-bold' 
+                        ? 'text-amber-400' 
                         : 'text-slate-500'
                     }`}
                   >
-                    <span className={`text-[10px] md:text-xs ${isBeatStart ? 'text-slate-400 font-semibold' : ''}`}>
+                    <span className={`text-[10px] md:text-xs font-semibold ${isBeatStart ? 'text-slate-400' : ''}`}>
                       {idx + 1}
                     </span>
                     <div 
-                      className={`mt-1 h-1 w-1 rounded-full transition-all duration-300 ${
+                      className={`mt-1 h-1 w-1 rounded-full transition-colors duration-250 ${
                         isCurrent 
-                          ? 'bg-amber-400 shadow-md shadow-amber-400/50 scale-125' 
+                          ? 'bg-amber-400 shadow-md shadow-amber-400/50' 
                           : 'bg-transparent'
                       }`}
                     />
@@ -96,7 +104,7 @@ export default function DrumGrid({
           {/* Drum instrument rows */}
           {INSTRUMENTS.map((inst) => {
             return (
-              <div key={inst.id} className="flex items-center group/row">
+              <div key={inst.id} className="flex items-center group/row h-10 md:h-12 gap-2">
                 
                 {/* Instrument Label button (Audition sound on click) */}
                 <button
@@ -110,8 +118,8 @@ export default function DrumGrid({
 
                 {/* Step grid buttons */}
                 <div 
-                  className="grid flex-1 gap-1 md:gap-1.5"
-                  style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}
+                  className="grid flex-1 gap-1"
+                  style={{ gridTemplateColumns: `repeat(${patternLength}, 36px)` }}
                 >
                   {grid[inst.id].map((step, idx) => {
                     const isActive = step.active;
@@ -129,30 +137,30 @@ export default function DrumGrid({
                         key={idx}
                         onMouseDown={() => handleStepMouseDown(inst.id, idx, isActive)}
                         onMouseEnter={() => handleStepMouseEnter(inst.id, idx, isActive)}
-                        className={`relative aspect-square w-full rounded-md md:rounded-lg border transition-all duration-150 ${
+                        className={`relative w-9 h-9 flex-shrink-0 rounded-md md:rounded-lg border box-border transition-colors duration-150 ${
                           isActive
                             ? `${activeColorClass} border-transparent shadow-lg text-white`
                             : isEvenBeat
                               ? 'bg-slate-800/30 border-slate-700/50 hover:bg-slate-800/60'
                               : 'bg-slate-800/10 border-slate-700/30 hover:bg-slate-800/40'
-                        } ${
-                          isCurrentStep 
-                            ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-105 z-10' 
-                            : ''
                         }`}
                         style={{ touchAction: 'none' }} // Prevents mobile touch scrolling interference during drag
                         aria-label={`Toggle ${inst.name} step ${idx + 1}`}
                       >
                         {/* Dot light indicator */}
                         <span 
-                          className={`absolute inset-0 m-auto h-2 w-2 rounded-full transition-all duration-300 ${
+                          className={`absolute inset-0 m-auto h-2 w-2 rounded-full transition-colors duration-150 ${
                             isActive 
-                              ? 'bg-white opacity-80 scale-110' 
+                              ? 'bg-white opacity-85' 
                               : isCurrentStep
-                                ? 'bg-amber-400 opacity-60 scale-100'
+                                ? 'bg-amber-400 opacity-70'
                                 : 'bg-transparent'
                           }`}
                         />
+                        {/* Current Step Highlight Overlay */}
+                        {isCurrentStep && (
+                          <div className="absolute inset-0 rounded-md md:rounded-lg pointer-events-none ring-2 ring-white ring-offset-1 ring-offset-slate-900 z-10" />
+                        )}
                       </button>
                     );
                   })}

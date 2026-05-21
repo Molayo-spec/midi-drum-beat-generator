@@ -5,7 +5,7 @@ import { DrumGrid, INSTRUMENTS } from '@/types';
  * Exports the current sequencer grid pattern as a standard General MIDI drum file (.mid)
  * and triggers a browser download.
  * 
- * @param grid The current 16-step drum grid
+ * @param grid The current drum grid (16, 32, or 64 steps)
  * @param bpm Beats Per Minute (tempo)
  * @param selectedPresetId ID of the currently selected preset, or 'custom'
  */
@@ -64,7 +64,10 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     
     // Preset identifier fallback
     const presetName = selectedPresetId ? selectedPresetId.toLowerCase().replace(/\s+/g, '-') : 'custom';
-    const fileName = `midi-drum-pattern-${presetName}-${bpm}bpm.mid`;
+    const totalSteps = grid['kick']?.length || 16;
+    const bars = totalSteps / 16;
+    const barText = bars === 1 ? '1bar' : `${bars}bars`;
+    const fileName = `midi-drum-pattern-${presetName}-${bpm}bpm-${barText}.mid`;
 
     const a = document.createElement('a');
     a.href = url;
