@@ -10,6 +10,8 @@ interface DrumGridProps {
   isPlaying: boolean;
   onStepToggle: (instId: InstrumentId, stepIdx: number, active: boolean) => void;
   onAudition: (instId: InstrumentId) => void;
+  currentBar: number;
+  onBarChange: (barIdx: number) => void;
 }
 
 export default function DrumGrid({
@@ -17,12 +19,15 @@ export default function DrumGrid({
   currentStep,
   isPlaying,
   onStepToggle,
-  onAudition
+  onAudition,
+  currentBar,
+  onBarChange
 }: DrumGridProps) {
   const [isMouseDown, setIsMouseDown] = useState(false);
   const [dragMode, setDragMode] = useState<boolean | null>(null);
 
   const patternLength = grid['kick']?.length || 16;
+  const startIdx = currentBar * 16;
 
   // Global mouse up event listener to cancel drag-selection safely
   useEffect(() => {
@@ -49,14 +54,44 @@ export default function DrumGrid({
 
   return (
     <div className="w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 backdrop-blur-xl md:p-6">
-      {/* Scrollable Container for mobile devices */}
+      
+      {/* Bar Selector Switcher (Hidden if patternLength is 16) */}
+      {patternLength > 16 && (
+        <div className="mb-4 flex items-center justify-between border-b border-slate-800/40 pb-3 flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
+            {Array.from({ length: Math.ceil(patternLength / 16) }).map((_, barIdx) => {
+              const isActive = currentBar === barIdx;
+              const startStep = barIdx * 16 + 1;
+              const endStep = (barIdx + 1) * 16;
+              return (
+                <button
+                  key={barIdx}
+                  onClick={() => onBarChange(barIdx)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 ${
+                    isActive
+                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                  }`}
+                >
+                  Bar {barIdx + 1} <span className="opacity-60 font-medium">({startStep}-{endStep})</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-xs font-medium text-slate-500 bg-slate-900/40 border border-slate-800/40 px-2.5 py-1 rounded-lg">
+            Viewing steps {startIdx + 1} - {startIdx + 16} of {patternLength}
+          </span>
+        </div>
+      )}
+
+      {/* Scrollable Container (Locks at 756px max content minWidth, preventing scrollbar jitter) */}
       <div 
         className="overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent pb-3"
         style={{ scrollbarGutter: 'stable' }}
       >
         <div 
           className="select-none space-y-3"
-          style={{ minWidth: `${120 + patternLength * 40 - 4}px` }}
+          style={{ minWidth: '756px' }}
         >
           
           {/* Header step numbers */}
@@ -66,27 +101,32 @@ export default function DrumGrid({
               Instruments
             </div>
             
-            {/* Step numbers */}
+            {/* Step numbers (Fixed 16 Columns) */}
             <div 
               className="grid flex-1 gap-1"
-              style={{ gridTemplateColumns: `repeat(${patternLength}, 36px)` }}
+              style={{ gridTemplateColumns: 'repeat(16, 36px)' }}
             >
-              {Array.from({ length: patternLength }).map((_, idx) => {
-                const isCurrent = currentStep === idx && isPlaying;
-                // Grouping steps in beats (1-4, 5-8, 9-12, 13-16) for visual clarity
-                const isBeatStart = idx % 4 === 0;
+              {Array.from({ length: 16 }).map((_, idx) => {
+                const globalIdx = startIdx + idx;
+                const isCurrent = currentStep === globalIdx && isPlaying;
+                const isBeatStart = globalIdx % 4 === 0;
                 
                 return (
                   <div
                     key={idx}
-                    className={`flex flex-col items-center justify-center py-1 w-9 flex-shrink-0 transition-colors duration-250 ${
+                    className={`flex flex-col items-center justify-center py-0.5 w-9 flex-shrink-0 transition-colors duration-250 ${
                       isCurrent 
                         ? 'text-amber-400' 
                         : 'text-slate-500'
                     }`}
                   >
-                    <span className={`text-[10px] md:text-xs font-semibold ${isBeatStart ? 'text-slate-400' : ''}`}>
+                    {/* Local index */}
+                    <span className={`text-[10px] md:text-xs font-semibold leading-tight ${isBeatStart ? 'text-slate-400' : ''}`}>
                       {idx + 1}
+                    </span>
+                    {/* Global index tracker */}
+                    <span className="text-[8px] text-slate-600 tracking-tighter leading-none mt-0.5">
+                      {globalIdx + 1}
                     </span>
                     <div 
                       className={`mt-1 h-1 w-1 rounded-full transition-colors duration-250 ${
@@ -116,17 +156,19 @@ export default function DrumGrid({
                   <Volume2 size={13} className="opacity-0 transition-opacity group-hover/row:opacity-50 hover:opacity-100 text-slate-400" />
                 </button>
 
-                {/* Step grid buttons */}
+                {/* Step grid buttons (Fixed 16 columns mapped to global indices) */}
                 <div 
                   className="grid flex-1 gap-1"
-                  style={{ gridTemplateColumns: `repeat(${patternLength}, 36px)` }}
+                  style={{ gridTemplateColumns: 'repeat(16, 36px)' }}
                 >
-                  {grid[inst.id].map((step, idx) => {
+                  {Array.from({ length: 16 }).map((_, idx) => {
+                    const globalIdx = startIdx + idx;
+                    const step = grid[inst.id][globalIdx] || { active: false };
                     const isActive = step.active;
-                    const isCurrentStep = currentStep === idx && isPlaying;
+                    const isCurrentStep = currentStep === globalIdx && isPlaying;
                     
-                    // Style helpers for grouping beats
-                    const beatIndex = Math.floor(idx / 4);
+                    // Style helpers for grouping beats based on global beat index
+                    const beatIndex = Math.floor(globalIdx / 4);
                     const isEvenBeat = beatIndex % 2 === 0;
                     
                     // Color customization per instrument
@@ -135,8 +177,8 @@ export default function DrumGrid({
                     return (
                       <button
                         key={idx}
-                        onMouseDown={() => handleStepMouseDown(inst.id, idx, isActive)}
-                        onMouseEnter={() => handleStepMouseEnter(inst.id, idx, isActive)}
+                        onMouseDown={() => handleStepMouseDown(inst.id, globalIdx, isActive)}
+                        onMouseEnter={() => handleStepMouseEnter(inst.id, globalIdx, isActive)}
                         className={`relative w-9 h-9 flex-shrink-0 rounded-md md:rounded-lg border box-border transition-colors duration-150 ${
                           isActive
                             ? `${activeColorClass} border-transparent shadow-lg text-white`
@@ -145,7 +187,7 @@ export default function DrumGrid({
                               : 'bg-slate-800/10 border-slate-700/30 hover:bg-slate-800/40'
                         }`}
                         style={{ touchAction: 'none' }} // Prevents mobile touch scrolling interference during drag
-                        aria-label={`Toggle ${inst.name} step ${idx + 1}`}
+                        aria-label={`Toggle ${inst.name} step ${globalIdx + 1}`}
                       >
                         {/* Dot light indicator */}
                         <span 
@@ -183,3 +225,4 @@ export default function DrumGrid({
   );
 }
 export type { DrumGridProps };
+

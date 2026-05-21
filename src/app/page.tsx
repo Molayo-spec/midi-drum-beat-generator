@@ -22,6 +22,7 @@ export default function Home() {
   const [swingAmount, setSwingAmount] = useState(0);
   const [densityFactor, setDensityFactor] = useState(0);
   const [patternLength, setPatternLength] = useState(16);
+  const [currentBar, setCurrentBar] = useState(0);
 
   // Manual Storage State & Feedback Toast
   const [hasSavedPattern, setHasSavedPattern] = useState(false);
@@ -66,6 +67,10 @@ export default function Home() {
         // Restore patternLength or fallback to 16
         const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
         setPatternLength(restoredLength);
+        
+        const maxBars = Math.ceil(restoredLength / 16);
+        const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
+        setCurrentBar(restoredBar);
       } catch (e) {
         console.error('Error parsing localStorage draft state:', e);
       }
@@ -86,13 +91,13 @@ export default function Home() {
   // Auto-save active draft to localStorage on modifications
   useEffect(() => {
     if (mounted) {
-      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength };
+      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar };
       localStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
       
       const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
       setLastAutoSaveTime(timeStr);
     }
-  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, mounted]);
+  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, mounted]);
 
   // Sync grid & bpm changes with AudioEngine during active playback
   useEffect(() => {
@@ -128,7 +133,7 @@ export default function Home() {
 
   // Manual Storage Handlers
   const handleSavePattern = () => {
-    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength };
+    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar };
     localStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
     setHasSavedPattern(true);
     showToast('비트 패턴을 수동 저장했습니다! (체크포인트 생성)', 'success');
@@ -148,6 +153,9 @@ export default function Home() {
         
         const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
         setPatternLength(restoredLength);
+        const maxBars = Math.ceil(restoredLength / 16);
+        const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
+        setCurrentBar(restoredBar);
 
         showToast('저장된 비트 패턴을 성공적으로 불러왔습니다!', 'success');
       } catch (e) {
@@ -167,6 +175,7 @@ export default function Home() {
       // Reset to the default preset (PRESETS[0] is Hip-hop)
       const defaultPreset = PRESETS[0];
       setPatternLength(16); // Reset length to 16
+      setCurrentBar(0);     // Reset bar to 0
       setGrid(defaultPreset.grid);
       setBpm(defaultPreset.bpm);
       setSelectedPresetId(defaultPreset.id);
@@ -222,6 +231,11 @@ export default function Home() {
   const handlePatternLengthChange = (newLength: number) => {
     setPatternLength(newLength);
     setGrid(prev => resizeGrid(prev, newLength));
+    
+    // Fallback currentBar if it exceeds the new bounds
+    const maxBars = Math.ceil(newLength / 16);
+    setCurrentBar(prev => (prev >= maxBars ? 0 : prev));
+    
     showToast(`패턴 길이를 ${newLength} 스텝으로 변경했습니다.`, 'info');
   };
 
@@ -317,6 +331,8 @@ export default function Home() {
             isPlaying={isPlaying}
             onStepToggle={handleStepToggle}
             onAudition={handleAudition}
+            currentBar={currentBar}
+            onBarChange={setCurrentBar}
           />
 
           {/* Controls & Variations Panel */}
