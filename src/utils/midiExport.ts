@@ -4,6 +4,14 @@ import { parseMidiBytes } from './midiParser';
 import { clampVelocity } from './presets';
 
 /**
+ * Converts a raw MIDI velocity (1~127) to midi-writer-js scale (1~100 percentage).
+ */
+export const toMidiWriterVelocity = (rawVelocity: number): number => {
+  const clamped = clampVelocity(rawVelocity); // 1~127
+  return Math.max(1, Math.min(100, Math.round((clamped / 127) * 100)));
+};
+
+/**
  * Exports the current sequencer grid pattern as a standard General MIDI drum file (.mid)
  * and triggers a browser download.
  * Also runs validation in development environment to verify notes are correct.
@@ -43,7 +51,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
               pitch: [inst.note], // GM drum note (e.g. Kick = 36)
               duration: '16',      // 16th note step duration
               channel: 10,         // General MIDI Percussion channel
-              velocity: clampVelocity(step.velocity), // Use velocity from step, clamped and safe
+              velocity: toMidiWriterVelocity(step.velocity), // Use scaled velocity for midi-writer-js
               wait: [...accumulatedWait], // Apply accumulated rests
             })
           );
@@ -127,8 +135,9 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         'Local Step': number;
         'Expected Tick (PPQ=128)': number;
         'Actual Tick (Parsed)': number | string;
-        'Expected Vel': number;
-        'Actual Vel': number | string;
+        'Intended Velocity (1-127)': number;
+        'Writer Velocity (1-100)': number;
+        'Actual Parsed Velocity (1-127)': number | string;
         Status: 'MATCH' | 'FAIL';
       }
       const debugInfoRows: DebugInfoRow[] = [];
@@ -147,6 +156,9 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         expectedEvents.forEach((exp) => {
           const act = findActualEvent(exp.midiNote, exp.expectedTick);
           const matched = !!act;
+          let isVelMatched = false;
+          let isStepMatched = false;
+
           if (!matched) {
             validationPassed = false;
             mismatches.push({
@@ -159,7 +171,8 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
             });
           } else {
             // Double check step calculation
-            if (act.globalStep !== exp.globalStep) {
+            isStepMatched = act.globalStep === exp.globalStep;
+            if (!isStepMatched) {
               validationPassed = false;
               mismatches.push({
                 type: 'STEP_MISMATCH',
@@ -170,8 +183,10 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
                 actualTick: act.absoluteTick,
               });
             }
-            // Verify velocity matches
-            if (act.velocity !== exp.velocity) {
+
+            // Verify velocity matches (with +/-1 tolerance)
+            isVelMatched = Math.abs(act.velocity - exp.velocity) <= 1;
+            if (!isVelMatched) {
               validationPassed = false;
               mismatches.push({
                 type: 'VELOCITY_MISMATCH',
@@ -180,10 +195,12 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
                 globalStep: exp.globalStep,
                 expectedTick: exp.expectedTick,
                 actualTick: act.absoluteTick,
-                detail: `Expected velocity ${exp.velocity}, Got ${act.velocity}`,
+                detail: `Intended: ${exp.velocity}, Writer: ${toMidiWriterVelocity(exp.velocity)}, Actual Parsed: ${act.velocity}`,
               });
             }
           }
+
+          const isMatch = matched && isStepMatched && isVelMatched;
 
           // Build log table row
           debugInfoRows.push({
@@ -195,9 +212,10 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
             'Local Step': exp.localStep,
             'Expected Tick (PPQ=128)': exp.expectedTick,
             'Actual Tick (Parsed)': matched ? act!.absoluteTick : 'MISSING',
-            'Expected Vel': exp.velocity,
-            'Actual Vel': matched ? act!.velocity : 'N/A',
-            Status: matched && act!.velocity === exp.velocity && act!.globalStep === exp.globalStep ? 'MATCH' : 'FAIL',
+            'Intended Velocity (1-127)': exp.velocity,
+            'Writer Velocity (1-100)': toMidiWriterVelocity(exp.velocity),
+            'Actual Parsed Velocity (1-127)': matched ? act!.velocity : 'N/A',
+            Status: isMatch ? 'MATCH' : 'FAIL',
           });
         });
 
