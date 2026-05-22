@@ -267,22 +267,39 @@ export const buildPresetGrid = (pattern: Record<InstrumentId, PresetStep[]>, tar
 
   (Object.keys(pattern) as InstrumentId[]).forEach(instId => {
     const activeSteps = pattern[instId];
+    if (!Array.isArray(activeSteps)) return; // Safely ignore non-array step containers
+
     for (let r = 0; r < repeatCount; r++) {
       const offset = r * baseLength;
       activeSteps.forEach(presetStep => {
+        if (presetStep === null || presetStep === undefined) return; // Safely ignore null/undefined steps
+
         let step1Based: number;
         let velVal = 100; // default velocity
 
         if (typeof presetStep === 'number') {
           step1Based = presetStep;
-        } else {
+        } else if (typeof presetStep === 'object' && 'step' in presetStep) {
           step1Based = presetStep.step;
           velVal = clampVelocity(presetStep.velocity);
+        } else {
+          return; // Safely ignore unknown/invalid step structures
+        }
+
+        // Validate step1Based is a valid integer between 1 and 16
+        if (
+          typeof step1Based !== 'number' ||
+          Number.isNaN(step1Based) ||
+          !Number.isInteger(step1Based) ||
+          step1Based < 1 ||
+          step1Based > 16
+        ) {
+          return; // Safely ignore out-of-bounds or non-integer steps
         }
 
         const step0Based = step1Based - 1;
         const globalIdx = offset + step0Based;
-        if (globalIdx < targetLength) {
+        if (globalIdx >= 0 && globalIdx < targetLength) {
           grid[instId][globalIdx] = {
             active: true,
             velocity: velVal,
