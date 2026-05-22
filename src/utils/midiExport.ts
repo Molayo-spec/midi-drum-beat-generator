@@ -1,6 +1,7 @@
 import MidiWriter from 'midi-writer-js';
 import { DrumGrid, INSTRUMENTS } from '@/types';
 import { parseMidiBytes } from './midiParser';
+import { clampVelocity } from './presets';
 
 /**
  * Exports the current sequencer grid pattern as a standard General MIDI drum file (.mid)
@@ -41,7 +42,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
               pitch: [inst.note], // GM drum note (e.g. Kick = 36)
               duration: '16',      // 16th note step duration
               channel: 10,         // General MIDI Percussion channel
-              velocity: step.velocity ?? 100, // Use velocity from step, fallback to 100
+              velocity: clampVelocity(step.velocity), // Use velocity from step, clamped and safe
               wait: [...accumulatedWait], // Apply accumulated rests
             })
           );
@@ -93,7 +94,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
               bar,
               localStep,
               expectedTick,
-              velocity: step.velocity ?? 100,
+              velocity: clampVelocity(step.velocity),
             });
           }
         });

@@ -252,6 +252,13 @@ export const GENRE_PRESETS: GenrePreset[] = [
   }
 ];
 
+export const clampVelocity = (value: any): number => {
+  if (value === undefined || value === null || typeof value !== 'number' || Number.isNaN(value)) {
+    return 100;
+  }
+  return Math.max(1, Math.min(127, Math.round(value)));
+};
+
 // Helper to convert 1-based step numbers to 0-based grid cell representation and scale it to patternLength
 export const buildPresetGrid = (pattern: Record<InstrumentId, PresetStep[]>, targetLength: number): DrumGrid => {
   const grid = createEmptyGrid(targetLength);
@@ -270,10 +277,7 @@ export const buildPresetGrid = (pattern: Record<InstrumentId, PresetStep[]>, tar
           step1Based = presetStep;
         } else {
           step1Based = presetStep.step;
-          if (presetStep.velocity !== undefined) {
-            // Clamp velocity to 1-127
-            velVal = Math.max(1, Math.min(127, presetStep.velocity));
-          }
+          velVal = clampVelocity(presetStep.velocity);
         }
 
         const step0Based = step1Based - 1;
