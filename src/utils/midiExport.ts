@@ -1,9 +1,11 @@
 import MidiWriter from 'midi-writer-js';
 import { DrumGrid, INSTRUMENTS } from '@/types';
+import { parseMidiBytes } from './midiParser';
 
 /**
  * Exports the current sequencer grid pattern as a standard General MIDI drum file (.mid)
  * and triggers a browser download.
+ * Also runs validation in development environment to verify notes are correct.
  * 
  * @param grid The current drum grid (16, 32, or 64 steps)
  * @param bpm Beats Per Minute (tempo)
@@ -12,6 +14,7 @@ import { DrumGrid, INSTRUMENTS } from '@/types';
 export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: string): void {
   try {
     const tracks: any[] = [];
+    const totalSteps = grid['kick']?.length || 16;
 
     // 1. Create Conductor track for global metadata (Tempo & Time Signature)
     const conductorTrack = new MidiWriter.Track();
@@ -58,13 +61,153 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     const writer = new MidiWriter.Writer(tracks);
     const midiBytes = writer.buildFile(); // Returns Uint8Array
 
-    // 4. Create Blob and trigger browser download
+    // 4. Parse back exported MIDI and compare with expected events (Dev-only validation)
+    if (process.env.NODE_ENV === 'development') {
+      interface ExpectedEvent {
+        instrument: string;
+        midiNote: number;
+        globalStep: number;
+        userStep: number;
+        bar: number;
+        localStep: number;
+        expectedTick: number;
+      }
+      const expectedEvents: ExpectedEvent[] = [];
+      
+      INSTRUMENTS.forEach((inst) => {
+        const steps = grid[inst.id];
+        if (!steps) return;
+        steps.forEach((step, globalIdx) => {
+          if (step.active) {
+            const bar = Math.floor(globalIdx / 16) + 1;
+            const localStep = (globalIdx % 16) + 1;
+            // midi-writer-js default ticksPerBeat (PPQ) is 128
+            // One 16th note step = 128 / 4 = 32 ticks
+            const expectedTick = globalIdx * 32;
+            expectedEvents.push({
+              instrument: inst.name,
+              midiNote: inst.note,
+              globalStep: globalIdx,
+              userStep: globalIdx + 1,
+              bar,
+              localStep,
+              expectedTick,
+            });
+          }
+        });
+      });
+
+      // Sort expected events by expectedTick, then note number for easier comparison
+      expectedEvents.sort((a, b) => a.expectedTick - b.expectedTick || a.midiNote - b.midiNote);
+
+      let validationPassed = true;
+      let actualEventCount = 0;
+      const mismatches: any[] = [];
+      const debugInfoRows: any[] = [];
+
+      try {
+        const parsed = parseMidiBytes(midiBytes);
+        actualEventCount = parsed.events.length;
+
+        // Group parsed actual events by instrument/note and globalStep for match lookup
+        const findActualEvent = (note: number, expectedTick: number) => {
+          return parsed.events.find(
+            (e) => e.noteNumber === note && Math.abs(e.absoluteTick - expectedTick) < 2
+          );
+        };
+
+        expectedEvents.forEach((exp) => {
+          const act = findActualEvent(exp.midiNote, exp.expectedTick);
+          const matched = !!act;
+          if (!matched) {
+            validationPassed = false;
+            mismatches.push({
+              type: 'MISSING_EVENT',
+              instrument: exp.instrument,
+              midiNote: exp.midiNote,
+              globalStep: exp.globalStep,
+              expectedTick: exp.expectedTick,
+              actualTick: 'N/A',
+            });
+          } else {
+            // Double check step calculation
+            if (act.globalStep !== exp.globalStep) {
+              validationPassed = false;
+              mismatches.push({
+                type: 'STEP_MISMATCH',
+                instrument: exp.instrument,
+                midiNote: exp.midiNote,
+                globalStep: `Expected ${exp.globalStep}, Got ${act.globalStep}`,
+                expectedTick: exp.expectedTick,
+                actualTick: act.absoluteTick,
+              });
+            }
+          }
+
+          // Build log table row
+          debugInfoRows.push({
+            Instrument: exp.instrument,
+            NoteNum: exp.midiNote,
+            'Global Step (0-based)': exp.globalStep,
+            'User Step (1-based)': exp.userStep,
+            Bar: exp.bar,
+            'Local Step': exp.localStep,
+            'Expected Tick (PPQ=128)': exp.expectedTick,
+            'Actual Tick (Parsed)': matched ? act!.absoluteTick : 'MISSING',
+            Status: matched ? 'MATCH' : 'FAIL',
+          });
+        });
+
+        // Check if there are any extra actual events that weren't expected
+        parsed.events.forEach((act) => {
+          const expMatch = expectedEvents.find(
+            (e) => e.midiNote === act.noteNumber && Math.abs(e.expectedTick - act.absoluteTick) < 2
+          );
+          if (!expMatch) {
+            validationPassed = false;
+            const instInfo = INSTRUMENTS.find((i) => i.note === act.noteNumber);
+            mismatches.push({
+              type: 'EXTRA_EVENT',
+              instrument: instInfo ? instInfo.name : 'Unknown',
+              midiNote: act.noteNumber,
+              globalStep: act.globalStep,
+              expectedTick: 'N/A',
+              actualTick: act.absoluteTick,
+            });
+          }
+        });
+
+      } catch (parseError: any) {
+        console.error('Failed to parse exported MIDI for validation:', parseError);
+        validationPassed = false;
+      }
+
+      // Output detailed validation log reports in Developer Console
+      console.log('=== MIDI EXPORT DEBUG & VALIDATION REPORT ===');
+      console.log(`Pattern Length: ${totalSteps} steps (${totalSteps / 16} bars)`);
+      console.log(`Tempo (BPM): ${bpm}`);
+      console.log(`Expected Events: ${expectedEvents.length}`);
+      console.log(`Actual Parsed Events: ${actualEventCount}`);
+      console.log(`Validation Status: ${validationPassed ? '✅ PASS' : '❌ FAIL'}`);
+      
+      if (debugInfoRows.length > 0) {
+        console.table(debugInfoRows);
+      } else {
+        console.log('No active steps found to export.');
+      }
+
+      if (!validationPassed && mismatches.length > 0) {
+        console.warn('!!! MIDI VALIDATION MISMATCH DETAILS !!!');
+        console.table(mismatches);
+      }
+    }
+
+    // 5. Create Blob and trigger browser download
     const blob = new Blob([midiBytes], { type: 'audio/midi' });
     const url = URL.createObjectURL(blob);
     
     // Preset identifier fallback
     const presetName = selectedPresetId ? selectedPresetId.toLowerCase().replace(/\s+/g, '-') : 'custom';
-    const totalSteps = grid['kick']?.length || 16;
     const bars = totalSteps / 16;
     const barText = bars === 1 ? '1bar' : `${bars}bars`;
     const fileName = `midi-drum-pattern-${presetName}-${bpm}bpm-${barText}.mid`;

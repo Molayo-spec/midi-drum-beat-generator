@@ -62,3 +62,28 @@ TypeScript 컴파일 검사 및 번들링 최적화 빌드가 잘 동작하는�
 ```bash
 npm run build
 ```
+
+---
+
+## BandLab MIDI Import 및 디버그 검증 기준 (BandLab Validation Guide)
+
+드럼 시퀀서에서 편집 후 내보낸 MIDI 파일을 BandLab 등 외부 DAW에서 불러와 검증할 때 아래 기준을 참고하십시오.
+
+### 1. 세로 축 (드럼 악기 맵) 표시 차이
+* 외부 DAW의 드럼 맵(Drum Map) 구성이나 옥타브 표기법(C3 vs C4 기준 등)에 따라 세로 피아노 롤에서의 악기 행 명칭이나 높낮이가 다르게 보일 수 있습니다. (예: General MIDI 표준 36번 킥 드럼이 특정 DAW에서는 C1 혹은 C2로 다르게 매핑 및 명명될 수 있음)
+* 따라서 피치 이름보다는 General MIDI 표준 채널 10번 및 표준 음색 번호(Kick=36, Snare=38, Closed Hat=42, Open Hat=46, Clap=39)가 올바르게 내보내졌는지를 기준으로 확인하십시오.
+
+### 2. 가로 축 (시간 위치 / 마디) 검증 기준
+* 가장 중요하게 확인해야 할 사항은 **노트의 정확한 가로 시간 위치(Time Position)**입니다.
+* 본 시퀀서의 **1 스텝은 16분음표(16th note)**를 의미합니다.
+* **마디별 정확한 시작 위치**:
+  * **Bar 1 Step 1** (Global Index `0`): 1번째 마디 첫 위치 (`1.1.000` / `0` tick)
+  * **Bar 2 Step 1** (Global Index `16`): 2번째 마디 첫 위치 (`2.1.000` / `512` ticks, PPQ=128 기준)
+  * **Bar 3 Step 1** (Global Index `32`): 3번째 마디 첫 위치 (`3.1.000` / `1024` ticks)
+  * **Bar 4 Step 1** (Global Index `48`): 4번째 마디 첫 위치 (`4.1.000` / `1536` ticks)
+* 만약 앱에서 Bar 1과 Bar 2에 나누어 배치한 노트가 BandLab 상에서 1마디 내부로 겹치거나 한곳으로 뭉쳐 보인다면, 이는 Export 시 델타타임/대기시간 누적 식에 버그가 발생한 것입니다.
+
+### 3. 실시간 디버그 검증 보고서 (Dev-only Console Report)
+* `Export MIDI` 버튼을 누르면 다운로드 개시와 동시에 브라우저 개발자 도구 콘솔(`F12` -> `Console` 탭)에 **MIDI EXPORT DEBUG & VALIDATION REPORT**가 출력됩니다.
+* 이 리포트는 내보낸 MIDI 바이너리 데이터를 즉시 역파싱하여, 사용자가 시퀀서에 입력한 노드의 Expected Absolute Ticks와 실제 파일에 쓰여진 Actual Ticks를 1대1 대조하여 `PASS` / `FAIL` 여부를 표로 시각화해 줍니다.
+
