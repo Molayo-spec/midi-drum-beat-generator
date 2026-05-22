@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, PRESETS, Step } from '@/types';
+import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, Step } from '@/types';
+import { PRESETS, GENRE_PRESETS, buildPresetGrid } from '@/utils/presets';
 import { AudioEngine } from '@/utils/audioEngine';
 import { humanize, addFills, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
 import { exportToMidi } from '@/utils/midiExport';
@@ -63,7 +64,14 @@ export default function Home() {
         if (parsed.seed) setSeed(parsed.seed);
         if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
         if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
-        if (parsed.selectedPresetId) setSelectedPresetId(parsed.selectedPresetId);
+        
+        // Restore selectedPresetId with safety check
+        if (parsed.selectedPresetId) {
+          const isValid = PRESETS.some(p => p.id === parsed.selectedPresetId);
+          setSelectedPresetId(isValid ? parsed.selectedPresetId : '');
+        } else {
+          setSelectedPresetId('');
+        }
         
         // Restore patternLength or fallback to 16
         const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
@@ -150,7 +158,14 @@ export default function Home() {
         if (parsed.seed) setSeed(parsed.seed);
         if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
         if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
-        if (parsed.selectedPresetId) setSelectedPresetId(parsed.selectedPresetId);
+        
+        // Restore selectedPresetId with safety check
+        if (parsed.selectedPresetId) {
+          const isValid = PRESETS.some(p => p.id === parsed.selectedPresetId);
+          setSelectedPresetId(isValid ? parsed.selectedPresetId : '');
+        } else {
+          setSelectedPresetId('');
+        }
         
         const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
         setPatternLength(restoredLength);
@@ -173,12 +188,14 @@ export default function Home() {
       localStorage.removeItem('midi_drum_beat_generator_saved_pattern');
       setHasSavedPattern(false);
 
-      // Reset to the default preset (PRESETS[0] is Hip-hop)
-      const defaultPreset = PRESETS[0];
+      // Reset to the default preset (Hip-hop)
+      const defaultPreset = GENRE_PRESETS.find(p => p.id === 'hiphop') || GENRE_PRESETS[0];
       setPatternLength(16); // Reset length to 16
       setCurrentBar(0);     // Reset bar to 0
-      setGrid(defaultPreset.grid);
-      setBpm(defaultPreset.bpm);
+      
+      const newGrid = buildPresetGrid(defaultPreset.pattern, 16);
+      setGrid(newGrid);
+      setBpm(defaultPreset.recommendedTempo);
       setSelectedPresetId(defaultPreset.id);
       setSeed(42);
       setSwingAmount(0);
@@ -287,17 +304,23 @@ export default function Home() {
     }
   };
 
-  const handlePresetChange = (presetId: string) => {
+  const handlePresetSelect = (presetId: string) => {
     setSelectedPresetId(presetId);
-    if (!presetId) return;
+  };
+
+  const handleApplyPreset = () => {
+    if (!selectedPresetId) return;
     
-    const preset = PRESETS.find(p => p.id === presetId);
-    if (preset) {
-      const expandedGrid = resizeGrid(preset.grid, patternLength);
-      setGrid(expandedGrid);
-      setBpm(preset.bpm);
-      showToast(`프리셋 "${preset.name}"을 로드했습니다.`, 'info');
-    }
+    const preset = GENRE_PRESETS.find(p => p.id === selectedPresetId);
+    if (!preset) return;
+
+    const confirmed = window.confirm('현재 전체 패턴이 덮어쓰기 됩니다. 계속하시겠습니까?');
+    if (!confirmed) return;
+
+    const newGrid = buildPresetGrid(preset.pattern, patternLength);
+    setGrid(newGrid);
+    setBpm(preset.recommendedTempo);
+    showToast(`"${preset.name}" 프리셋이 적용되었습니다.`, 'success');
   };
 
   const handlePatternLengthChange = (newLength: number) => {
@@ -420,7 +443,8 @@ export default function Home() {
             onPlayToggle={handlePlayToggle}
             onClear={handleClear}
             selectedPresetId={selectedPresetId}
-            onPresetChange={handlePresetChange}
+            onPresetSelect={handlePresetSelect}
+            onApplyPreset={handleApplyPreset}
             patternLength={patternLength}
             onPatternLengthChange={handlePatternLengthChange}
             onSavePattern={handleSavePattern}

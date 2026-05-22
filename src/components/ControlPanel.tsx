@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download } from 'lucide-react';
-import { PRESETS } from '@/types';
+import { PRESETS } from '@/utils/presets';
 
 interface ControlPanelProps {
   bpm: number;
@@ -11,7 +11,8 @@ interface ControlPanelProps {
   onPlayToggle: () => void;
   onClear: () => void;
   selectedPresetId: string;
-  onPresetChange: (presetId: string) => void;
+  onPresetSelect: (presetId: string) => void;
+  onApplyPreset: () => void;
   
   // Pattern Length
   patternLength: number;
@@ -55,7 +56,8 @@ export default function ControlPanel({
   onPlayToggle,
   onClear,
   selectedPresetId,
-  onPresetChange,
+  onPresetSelect,
+  onApplyPreset,
   patternLength,
   onPatternLengthChange,
   onSavePattern,
@@ -215,19 +217,32 @@ export default function ControlPanel({
 
             {/* Preset Selector */}
             <div className="flex flex-col gap-1.5 min-w-[180px] w-full sm:w-auto">
-              <label className="text-xs font-medium text-slate-400">LOAD PRESET</label>
-              <select
-                value={selectedPresetId}
-                onChange={(e) => onPresetChange(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-850 py-2.5 px-3 text-sm font-medium text-slate-200 outline-none transition-colors hover:border-slate-600 focus:border-indigo-500 w-full"
-              >
-                <option value="">-- Choose Preset --</option>
-                {PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.name} ({preset.bpm} BPM)
-                  </option>
-                ))}
-              </select>
+              <label className="text-xs font-medium text-slate-400">GENRE PRESET</label>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <select
+                  value={selectedPresetId}
+                  onChange={(e) => onPresetSelect(e.target.value)}
+                  className="rounded-xl border border-slate-700 bg-slate-850 py-2.5 px-3 text-sm font-medium text-slate-200 outline-none transition-colors hover:border-slate-600 focus:border-indigo-500 flex-1 sm:min-w-[160px]"
+                >
+                  <option value="">-- Choose Preset --</option>
+                  {PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.name} ({preset.bpm} BPM)
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={onApplyPreset}
+                  disabled={!selectedPresetId}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 shrink-0 ${
+                    selectedPresetId
+                      ? 'bg-indigo-500 hover:bg-indigo-600 text-white shadow-md shadow-indigo-500/10'
+                      : 'border border-slate-850 bg-slate-905/20 text-slate-600 cursor-not-allowed'
+                  }`}
+                >
+                  Apply Preset
+                </button>
+              </div>
             </div>
           </div>
 

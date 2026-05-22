@@ -29,6 +29,57 @@ AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드
 
 ---
 
+## 장르 프리셋 (Genre Presets)
+
+본 애플리케이션은 16스텝 기준의 7가지 기본 장르 드럼 패턴을 내장하고 있으며, 사용자가 설정한 패턴 길이에 맞춰 자동으로 반복 전파(Scale-to-fit) 및 적용합니다.
+
+### 프리셋 적용 정책 (Scale-to-fit Propagation)
+* **16 steps (1 Bar)**: 16스텝 기준 장르 패턴을 그대로 1회 적용.
+* **32 steps (2 Bars)**: 16스텝 기준 장르 패턴을 Bar 1~2에 2회 반복 적용.
+* **64 steps (4 Bars)**: 16스텝 기준 장르 패턴을 Bar 1~4에 4회 반복 적용.
+
+### 장르별 스펙 및 악기 매핑 정보
+
+1. **Rock** (BPM 120)
+   * Kick: 1, 7, 11
+   * Snare: 5, 13
+   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
+   * Open Hat: 16
+2. **Hip-hop** (BPM 92)
+   * Kick: 1, 4, 9, 11
+   * Snare: 5, 13
+   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
+   * Open Hat: 12
+3. **Trap** (BPM 140)
+   * Kick: 1, 7, 10, 12, 15
+   * Snare: 9
+   * Closed Hat: 1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15
+   * Open Hat: 16
+   * Clap: 9
+4. **Funk** (BPM 105)
+   * Kick: 1, 4, 7, 11, 14
+   * Snare: 5, 13
+   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
+   * Open Hat: 8, 16
+   * Clap (Rim/Perc): 4, 12
+5. **EDM** (BPM 128)
+   * Kick: 1, 5, 9, 13
+   * Snare: 5, 13
+   * Open Hat (Off-beat & Crash): 1, 3, 7, 11, 15
+   * Clap: 5, 13
+6. **Ballad** (BPM 72)
+   * Kick: 1, 9
+   * Snare: 5, 13
+   * Closed Hat: 1, 5, 9, 13
+   * Open Hat: 16
+7. **Reggaeton** (BPM 96)
+   * Kick: 1, 4, 7, 11, 14
+   * Snare (Dembow snare): 5, 9, 13
+   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
+   * Clap (Dembow layer + Rim/Perc): 4, 5, 9, 12, 13, 16
+
+---
+
 ## 기술 스택 (Technology Stack)
 
 - **Framework**: Next.js (App Router, Client-side heavy)
