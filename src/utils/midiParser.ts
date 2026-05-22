@@ -6,6 +6,7 @@ export interface MidiEventInfo {
   globalStep: number;
   bar: number;
   localStep: number;
+  velocity: number;
 }
 
 /**
@@ -118,7 +119,8 @@ export function parseMidiBytes(bytes: Uint8Array): { division: number; events: M
               absoluteTick,
               globalStep,
               bar,
-              localStep
+              localStep,
+              velocity
             });
           }
         } else if (eventType === 0x80) {

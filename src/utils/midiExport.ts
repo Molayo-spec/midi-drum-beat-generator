@@ -71,6 +71,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         bar: number;
         localStep: number;
         expectedTick: number;
+        velocity: number;
       }
       const expectedEvents: ExpectedEvent[] = [];
       
@@ -92,6 +93,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
               bar,
               localStep,
               expectedTick,
+              velocity: step.velocity ?? 100,
             });
           }
         });
@@ -142,6 +144,19 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
                 actualTick: act.absoluteTick,
               });
             }
+            // Verify velocity matches
+            if (act.velocity !== exp.velocity) {
+              validationPassed = false;
+              mismatches.push({
+                type: 'VELOCITY_MISMATCH',
+                instrument: exp.instrument,
+                midiNote: exp.midiNote,
+                globalStep: exp.globalStep,
+                expectedTick: exp.expectedTick,
+                actualTick: act.absoluteTick,
+                detail: `Expected velocity ${exp.velocity}, Got ${act.velocity}`,
+              });
+            }
           }
 
           // Build log table row
@@ -154,7 +169,9 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
             'Local Step': exp.localStep,
             'Expected Tick (PPQ=128)': exp.expectedTick,
             'Actual Tick (Parsed)': matched ? act!.absoluteTick : 'MISSING',
-            Status: matched ? 'MATCH' : 'FAIL',
+            'Expected Vel': exp.velocity,
+            'Actual Vel': matched ? act!.velocity : 'N/A',
+            Status: matched && act!.velocity === exp.velocity && act!.globalStep === exp.globalStep ? 'MATCH' : 'FAIL',
           });
         });
 

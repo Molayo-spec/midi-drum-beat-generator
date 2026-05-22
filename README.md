@@ -40,43 +40,46 @@ AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드
 
 ### 장르별 스펙 및 악기 매핑 정보
 
+각 장르 프리셋은 단순히 재생 여부(On/Off)뿐 아니라, 드럼 비트의 역동성을 극대화하기 위해 강한 악센트(Accent, `110~125`), 일반 타격음(Normal, `85~105`), 그리고 매우 약하게 터치하는 고스트 노트(Ghost Note, `35~45`) 등의 다이내믹 정보를 포함하고 있습니다.
+
 1. **Rock** (BPM 120)
-   * Kick: 1, 7, 11
-   * Snare: 5, 13
-   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
-   * Open Hat: 16
+   * Kick: 1 (Velocity 120), 7 (Velocity 100), 11 (Velocity 120)
+   * Snare: 5 (Velocity 120), 13 (Velocity 120)
+   * Closed Hat (강약 대비 그루브): 1 (110), 3 (80), 5 (110), 7 (80), 9 (110), 11 (80), 13 (110), 15 (80)
+   * Open Hat: 16 (Velocity 110)
 2. **Hip-hop** (BPM 92)
-   * Kick: 1, 4, 9, 11
-   * Snare: 5, 13
-   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
-   * Open Hat: 12
+   * Kick: 1 (Velocity 120), 4 (Velocity 90), 9 (Velocity 120), 11 (Velocity 85)
+   * Snare: 5 (Velocity 120), 13 (Velocity 120), 15 (Velocity 45 - 고스트 스네어)
+   * Closed Hat: 1 (115), 3 (80), 5 (100), 7 (80), 9 (110), 11 (80), 13 (105), 15 (75)
+   * Open Hat: 12 (Velocity 95)
 3. **Trap** (BPM 140)
-   * Kick: 1, 7, 10, 12, 15
-   * Snare: 9
-   * Closed Hat: 1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15
-   * Open Hat: 16
-   * Clap: 9
+   * Kick: 1 (Velocity 120), 7 (Velocity 110), 10 (Velocity 85), 12 (Velocity 100), 15 (Velocity 115)
+   * Snare: 9 (Velocity 120)
+   * Closed Hat (하이햇 롤 강약 다이내믹스): 1 (115), 2 (80), 3 (100), 5 (120), 6 (85), 7 (100), 9 (115), 10 (80), 11 (105), 13 (120), 14 (90), 15 (100)
+   * Open Hat: 16 (Velocity 95)
+   * Clap: 9 (Velocity 110)
 4. **Funk** (BPM 105)
-   * Kick: 1, 4, 7, 11, 14
-   * Snare: 5, 13
-   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
-   * Open Hat: 8, 16
-   * Clap (Rim/Perc): 4, 12
+   * Kick: 1 (Velocity 120), 4 (Velocity 95), 7 (Velocity 110), 11 (Velocity 100), 14 (Velocity 90)
+   * Snare: 5 (Velocity 120), 13 (Velocity 120), 7 (Velocity 40 - 고스트), 12 (Velocity 35 - 고스트), 14 (Velocity 40 - 고스트)
+   * Closed Hat: 1 (110), 3 (75), 5 (100), 7 (80), 9 (110), 11 (75), 13 (105), 15 (80)
+   * Open Hat: 8 (Velocity 95), 16 (Velocity 100)
+   * Clap (Rim/Perc): 4 (Velocity 110), 12 (Velocity 100)
 5. **EDM** (BPM 128)
-   * Kick: 1, 5, 9, 13
-   * Snare: 5, 13
-   * Open Hat (Off-beat & Crash): 1, 3, 7, 11, 15
-   * Clap: 5, 13
+   * Kick (강력한 4-on-the-floor): 1 (125), 5 (125), 9 (125), 13 (125)
+   * Snare: 5 (Velocity 120), 13 (Velocity 120)
+   * Open Hat (오프비트 & Crash): 1 (120), 3 (110), 7 (110), 11 (110), 15 (110)
+   * Clap: 5 (Velocity 115), 13 (Velocity 115)
 6. **Ballad** (BPM 72)
-   * Kick: 1, 9
-   * Snare: 5, 13
-   * Closed Hat: 1, 5, 9, 13
-   * Open Hat: 16
+   * Kick: 1 (Velocity 115), 9 (Velocity 100)
+   * Snare: 5 (Velocity 120), 13 (Velocity 120), 7 (Velocity 35 - 고스트), 15 (Velocity 35 - 고스트)
+   * Closed Hat: 1 (100), 5 (95), 9 (100), 13 (95)
+   * Open Hat: 16 (Velocity 85)
 7. **Reggaeton** (BPM 96)
-   * Kick: 1, 4, 7, 11, 14
-   * Snare (Dembow snare): 5, 9, 13
-   * Closed Hat: 1, 3, 5, 7, 9, 11, 13, 15
-   * Clap (Dembow layer + Rim/Perc): 4, 5, 9, 12, 13, 16
+   * Kick: 1 (Velocity 120), 4 (Velocity 100), 7 (Velocity 115), 11 (Velocity 100), 14 (Velocity 115)
+   * Snare: 5 (Velocity 120), 9 (Velocity 120), 13 (Velocity 120)
+   * Closed Hat: 1 (100), 3 (80), 5 (95), 7 (85), 9 (100), 11 (80), 13 (95), 15 (85)
+   * Clap (Dembow 및 Rim/Perc 복합 레이어): 4 (90), 5 (105), 9 (105), 12 (90), 13 (105), 16 (95)
+
 
 ---
 
