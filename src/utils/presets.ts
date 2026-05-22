@@ -20,24 +20,24 @@ export const GENRE_PRESETS: GenrePreset[] = [
       kick: [
         { step: 1, velocity: 120 },
         { step: 7, velocity: 100 },
-        { step: 11, velocity: 120 }
+        { step: 11, velocity: 112 }
       ],
       snare: [
         { step: 5, velocity: 120 },
         { step: 13, velocity: 120 }
       ],
       closedHat: [
-        { step: 1, velocity: 110 },
+        { step: 1, velocity: 90 },
         { step: 3, velocity: 80 },
-        { step: 5, velocity: 110 },
+        { step: 5, velocity: 90 },
         { step: 7, velocity: 80 },
-        { step: 9, velocity: 110 },
+        { step: 9, velocity: 90 },
         { step: 11, velocity: 80 },
-        { step: 13, velocity: 110 },
+        { step: 13, velocity: 90 },
         { step: 15, velocity: 80 }
       ],
       openHat: [
-        { step: 16, velocity: 110 }
+        { step: 16, velocity: 100 }
       ],
       clap: []
     }
@@ -50,24 +50,24 @@ export const GENRE_PRESETS: GenrePreset[] = [
     pattern: {
       kick: [
         { step: 1, velocity: 120 },
-        { step: 4, velocity: 90 },
-        { step: 9, velocity: 120 },
-        { step: 11, velocity: 85 }
+        { step: 4, velocity: 95 },
+        { step: 9, velocity: 115 },
+        { step: 11, velocity: 100 }
       ],
       snare: [
         { step: 5, velocity: 120 },
-        { step: 13, velocity: 120 },
-        { step: 15, velocity: 45 } // 고스트 스네어
+        { step: 13, velocity: 118 },
+        { step: 15, velocity: 40 } // 고스트 스네어
       ],
       closedHat: [
-        { step: 1, velocity: 115 },
-        { step: 3, velocity: 80 },
-        { step: 5, velocity: 100 },
-        { step: 7, velocity: 80 },
-        { step: 9, velocity: 110 },
-        { step: 11, velocity: 80 },
-        { step: 13, velocity: 105 },
-        { step: 15, velocity: 75 }
+        { step: 1, velocity: 90 },
+        { step: 3, velocity: 65 },
+        { step: 5, velocity: 85 },
+        { step: 7, velocity: 65 },
+        { step: 9, velocity: 90 },
+        { step: 11, velocity: 65 },
+        { step: 13, velocity: 85 },
+        { step: 15, velocity: 70 }
       ],
       openHat: [
         { step: 12, velocity: 95 }
@@ -82,9 +82,9 @@ export const GENRE_PRESETS: GenrePreset[] = [
     recommendedTempo: 140,
     pattern: {
       kick: [
-        { step: 1, velocity: 120 },
+        { step: 1, velocity: 118 },
         { step: 7, velocity: 110 },
-        { step: 10, velocity: 85 },
+        { step: 10, velocity: 95 },
         { step: 12, velocity: 100 },
         { step: 15, velocity: 115 }
       ],
@@ -92,24 +92,24 @@ export const GENRE_PRESETS: GenrePreset[] = [
         { step: 9, velocity: 120 }
       ],
       closedHat: [
-        { step: 1, velocity: 115 },
-        { step: 2, velocity: 80 },
-        { step: 3, velocity: 100 },
-        { step: 5, velocity: 120 },
-        { step: 6, velocity: 85 },
-        { step: 7, velocity: 100 },
-        { step: 9, velocity: 115 },
-        { step: 10, velocity: 80 },
-        { step: 11, velocity: 105 },
-        { step: 13, velocity: 120 },
-        { step: 14, velocity: 90 },
-        { step: 15, velocity: 100 }
+        { step: 1, velocity: 95 },
+        { step: 2, velocity: 50 },
+        { step: 3, velocity: 80 },
+        { step: 5, velocity: 95 },
+        { step: 6, velocity: 55 },
+        { step: 7, velocity: 80 },
+        { step: 9, velocity: 95 },
+        { step: 10, velocity: 50 },
+        { step: 11, velocity: 85 },
+        { step: 13, velocity: 95 },
+        { step: 14, velocity: 60 },
+        { step: 15, velocity: 80 }
       ],
       openHat: [
         { step: 16, velocity: 95 }
       ],
       clap: [
-        { step: 9, velocity: 110 }
+        { step: 9, velocity: 118 }
       ]
     }
   },
@@ -122,34 +122,34 @@ export const GENRE_PRESETS: GenrePreset[] = [
       kick: [
         { step: 1, velocity: 120 },
         { step: 4, velocity: 95 },
-        { step: 7, velocity: 110 },
+        { step: 7, velocity: 115 },
         { step: 11, velocity: 100 },
         { step: 14, velocity: 90 }
       ],
       snare: [
         { step: 5, velocity: 120 },
-        { step: 13, velocity: 120 },
+        { step: 13, velocity: 115 },
         { step: 7, velocity: 40 },  // 고스트 스네어
         { step: 12, velocity: 35 }, // 고스트 스네어
         { step: 14, velocity: 40 }  // 고스트 스네어
       ],
       closedHat: [
-        { step: 1, velocity: 110 },
-        { step: 3, velocity: 75 },
-        { step: 5, velocity: 100 },
-        { step: 7, velocity: 80 },
-        { step: 9, velocity: 110 },
-        { step: 11, velocity: 75 },
-        { step: 13, velocity: 105 },
-        { step: 15, velocity: 80 }
+        { step: 1, velocity: 95 },
+        { step: 3, velocity: 70 },
+        { step: 5, velocity: 90 },
+        { step: 7, velocity: 75 },
+        { step: 9, velocity: 95 },
+        { step: 11, velocity: 70 },
+        { step: 13, velocity: 90 },
+        { step: 15, velocity: 75 }
       ],
       openHat: [
-        { step: 8, velocity: 95 },
-        { step: 16, velocity: 100 }
+        { step: 8, velocity: 90 },
+        { step: 16, velocity: 95 }
       ],
       clap: [
-        { step: 4, velocity: 110 },  // Rim/Perc 대용
-        { step: 12, velocity: 100 }  // Rim/Perc 대용
+        { step: 4, velocity: 65 },  // Rim/Perc 대용
+        { step: 12, velocity: 55 }  // Rim/Perc 대용
       ]
     }
   },
@@ -161,25 +161,25 @@ export const GENRE_PRESETS: GenrePreset[] = [
     pattern: {
       kick: [
         { step: 1, velocity: 125 },
-        { step: 5, velocity: 125 },
+        { step: 5, velocity: 122 },
         { step: 9, velocity: 125 },
-        { step: 13, velocity: 125 }
+        { step: 13, velocity: 122 }
       ],
       snare: [
-        { step: 5, velocity: 120 },
-        { step: 13, velocity: 120 }
+        { step: 5, velocity: 118 },
+        { step: 13, velocity: 115 }
       ],
       closedHat: [],
       openHat: [
-        { step: 1, velocity: 120 },  // Crash 느낌
+        { step: 1, velocity: 115 },  // Crash 느낌
         { step: 3, velocity: 110 },
-        { step: 7, velocity: 110 },
+        { step: 7, velocity: 105 },
         { step: 11, velocity: 110 },
-        { step: 15, velocity: 110 }
+        { step: 15, velocity: 105 }
       ],
       clap: [
         { step: 5, velocity: 115 },
-        { step: 13, velocity: 115 }
+        { step: 13, velocity: 118 }
       ]
     }
   },
@@ -190,23 +190,23 @@ export const GENRE_PRESETS: GenrePreset[] = [
     recommendedTempo: 72,
     pattern: {
       kick: [
-        { step: 1, velocity: 115 },
-        { step: 9, velocity: 100 }
+        { step: 1, velocity: 95 },
+        { step: 9, velocity: 80 }
       ],
       snare: [
-        { step: 5, velocity: 120 },
-        { step: 13, velocity: 120 },
+        { step: 5, velocity: 85 },
+        { step: 13, velocity: 80 },
         { step: 7, velocity: 35 },  // 고스트 스네어
         { step: 15, velocity: 35 }  // 고스트 스네어
       ],
       closedHat: [
-        { step: 1, velocity: 100 },
-        { step: 5, velocity: 95 },
-        { step: 9, velocity: 100 },
-        { step: 13, velocity: 95 }
+        { step: 1, velocity: 60 },
+        { step: 5, velocity: 45 },
+        { step: 9, velocity: 60 },
+        { step: 13, velocity: 50 }
       ],
       openHat: [
-        { step: 16, velocity: 85 }
+        { step: 16, velocity: 65 }
       ],
       clap: []
     }
@@ -220,33 +220,33 @@ export const GENRE_PRESETS: GenrePreset[] = [
       kick: [
         { step: 1, velocity: 120 },
         { step: 4, velocity: 100 },
-        { step: 7, velocity: 115 },
-        { step: 11, velocity: 100 },
-        { step: 14, velocity: 115 }
+        { step: 7, velocity: 105 },
+        { step: 11, velocity: 115 },
+        { step: 14, velocity: 100 }
       ],
       snare: [
-        { step: 5, velocity: 120 },
-        { step: 9, velocity: 120 },
-        { step: 13, velocity: 120 }
+        { step: 5, velocity: 118 },
+        { step: 9, velocity: 112 },
+        { step: 13, velocity: 115 }
       ],
       closedHat: [
-        { step: 1, velocity: 100 },
-        { step: 3, velocity: 80 },
-        { step: 5, velocity: 95 },
-        { step: 7, velocity: 85 },
-        { step: 9, velocity: 100 },
-        { step: 11, velocity: 80 },
-        { step: 13, velocity: 95 },
-        { step: 15, velocity: 85 }
+        { step: 1, velocity: 85 },
+        { step: 3, velocity: 70 },
+        { step: 5, velocity: 80 },
+        { step: 7, velocity: 75 },
+        { step: 9, velocity: 85 },
+        { step: 11, velocity: 70 },
+        { step: 13, velocity: 80 },
+        { step: 15, velocity: 75 }
       ],
       openHat: [],
       clap: [
-        { step: 4, velocity: 90 },
+        { step: 4, velocity: 65 },
         { step: 5, velocity: 105 },
-        { step: 9, velocity: 105 },
-        { step: 12, velocity: 90 },
+        { step: 9, velocity: 100 },
+        { step: 12, velocity: 60 },
         { step: 13, velocity: 105 },
-        { step: 16, velocity: 95 }
+        { step: 16, velocity: 70 }
       ]
     }
   }
