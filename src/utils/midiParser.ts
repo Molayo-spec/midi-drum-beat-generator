@@ -23,7 +23,6 @@ export function parseMidiBytes(bytes: Uint8Array): { division: number; events: M
   if (mthd !== 'MThd') throw new Error('Invalid MIDI: missing MThd header');
   
   const headerLength = (bytes[offset + 4] << 24) | (bytes[offset + 5] << 16) | (bytes[offset + 6] << 8) | bytes[offset + 7];
-  const format = (bytes[offset + 8] << 8) | bytes[offset + 9];
   const trackCount = (bytes[offset + 10] << 8) | bytes[offset + 11];
   const division = (bytes[offset + 12] << 8) | bytes[offset + 13];
   

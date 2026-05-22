@@ -1,7 +1,7 @@
 import MidiWriter from 'midi-writer-js';
 import { DrumGrid, INSTRUMENTS } from '@/types';
 import { parseMidiBytes } from './midiParser';
-import { clampVelocity } from './presets';
+import { clampVelocity } from './velocity';
 
 /**
  * Converts a raw MIDI velocity (1~127) to midi-writer-js scale (1~100 percentage).

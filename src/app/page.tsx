@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, Step } from '@/types';
 import { PRESETS, GENRE_PRESETS, buildPresetGrid } from '@/utils/presets';
 import { AudioEngine } from '@/utils/audioEngine';
-import { humanize, addFills, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
+import { humanize, applyBarVariation, applyFill, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
 import { exportToMidi } from '@/utils/midiExport';
 import DrumGrid from '@/components/DrumGrid';
 import ControlPanel from '@/components/ControlPanel';
@@ -43,6 +43,7 @@ export default function Home() {
 
   // Set mounted client side
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     
     // Initialize Audio Engine once
@@ -104,6 +105,7 @@ export default function Home() {
       localStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
       
       const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLastAutoSaveTime(timeStr);
     }
   }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, mounted]);
@@ -379,9 +381,78 @@ export default function Home() {
     showToast('Humanize 변형을 비트에 결합했습니다.', 'success');
   };
 
-  const handleApplyFills = () => {
-    setGrid(prev => addFills(prev, seed));
-    showToast('마디 마지막에 Fills 연타를 추가했습니다.', 'success');
+  const logGridDiff = (action: string, oldGrid: DrumGridType, newGrid: DrumGridType) => {
+    if (process.env.NODE_ENV !== 'development') return;
+
+    interface DiffLogItem {
+      action: string;
+      instrument: InstrumentId;
+      globalStep: number;
+      bar: number;
+      localStep: number;
+      beforeActive: boolean;
+      afterActive: boolean;
+      beforeVelocity: number;
+      afterVelocity: number;
+    }
+
+    const diffs: DiffLogItem[] = [];
+    const instruments = Object.keys(newGrid) as InstrumentId[];
+
+    instruments.forEach(inst => {
+      const oldSteps = oldGrid[inst];
+      const newSteps = newGrid[inst];
+      const length = Math.max(oldSteps.length, newSteps.length);
+
+      for (let i = 0; i < length; i++) {
+        const oldStep = oldSteps[i];
+        const newStep = newSteps[i];
+
+        if (!oldStep || !newStep) continue;
+
+        if (
+          oldStep.active !== newStep.active ||
+          oldStep.velocity !== newStep.velocity
+        ) {
+          diffs.push({
+            action: action,
+            instrument: inst,
+            globalStep: i + 1,
+            bar: Math.floor(i / 16) + 1,
+            localStep: (i % 16) + 1,
+            beforeActive: oldStep.active,
+            afterActive: newStep.active,
+            beforeVelocity: oldStep.velocity,
+            afterVelocity: newStep.velocity,
+          });
+        }
+      }
+    });
+
+    console.log(`=== DEV VARIATION DEBUG: ${action} ===`);
+    if (diffs.length > 0) {
+      console.table(diffs);
+    } else {
+      console.log('No steps were changed.');
+    }
+  };
+
+  const handleApplyBarVariation = () => {
+    setGrid(prev => {
+      const nextGrid = applyBarVariation(prev, patternLength, seed);
+      logGridDiff('Apply Bar Variation', prev, nextGrid);
+      return nextGrid;
+    });
+    showToast('마디별 변형(Bar Variation)을 적용했습니다.', 'success');
+  };
+
+  const handleApplyFill = () => {
+    setGrid(prev => {
+      const nextGrid = applyFill(prev, patternLength, seed, selectedPresetId);
+      logGridDiff('Apply Fill', prev, nextGrid);
+      return nextGrid;
+    });
+    showToast('드럼 필(Drum Fill)을 적용했습니다.', 'success');
   };
 
   const handleApplySimplify = () => {
@@ -445,7 +516,7 @@ export default function Home() {
           {/* Audio State Badge */}
           <div className="flex items-center justify-center md:justify-end gap-2 text-xs font-medium text-slate-400 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl backdrop-blur-md">
             <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
-            <span>Audio Context: {audioEngineRef.current?.getAudioContext() ? 'Active' : 'Offline'}</span>
+            <span>Audio Context: {mounted ? 'Active' : 'Offline'}</span>
           </div>
         </div>
 
@@ -490,7 +561,8 @@ export default function Home() {
             onSeedChange={setSeed}
             onRandomizeSeed={handleRandomizeSeed}
             onApplyHumanize={handleApplyHumanize}
-            onApplyFills={handleApplyFills}
+            onApplyFill={handleApplyFill}
+            onApplyBarVariation={handleApplyBarVariation}
             onApplySimplify={handleApplySimplify}
             onApplyRandomize={handleApplyRandomize}
             swingAmount={swingAmount}

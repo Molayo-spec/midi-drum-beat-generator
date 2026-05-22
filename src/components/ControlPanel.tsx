@@ -35,7 +35,8 @@ interface ControlPanelProps {
   
   // Variations Action Callbacks
   onApplyHumanize: () => void;
-  onApplyFills: () => void;
+  onApplyFill: () => void;
+  onApplyBarVariation: () => void;
   onApplySimplify: () => void;
   onApplyRandomize: () => void;
   
@@ -70,7 +71,8 @@ export default function ControlPanel({
   onSeedChange,
   onRandomizeSeed,
   onApplyHumanize,
-  onApplyFills,
+  onApplyFill,
+  onApplyBarVariation,
   onApplySimplify,
   onApplyRandomize,
   swingAmount,
@@ -313,19 +315,19 @@ export default function ControlPanel({
             </button>
           </div>
 
-          {/* Box 2: Add Fills */}
+          {/* Box 2: Apply Fill */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
             <div>
-              <h4 className="text-xs font-bold text-slate-200">2. Add Fills</h4>
+              <h4 className="text-xs font-bold text-slate-200">2. Apply Fill</h4>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                Inserts a Snare or Closed Hat crescendo roll at steps 14 and 15.
+                Inserts a genre-specific drum fill at the end of the pattern length.
               </p>
             </div>
             <button
-              onClick={onApplyFills}
+              onClick={onApplyFill}
               className="mt-3 w-full rounded-lg bg-slate-800 py-2 text-xs font-semibold text-indigo-400 border border-slate-700 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all"
             >
-              Apply Fills
+              Apply Fill
             </button>
           </div>
 
@@ -423,6 +425,32 @@ export default function ControlPanel({
             >
               Apply Density
             </button>
+          </div>
+
+          {/* Box 7: Bar Variation */}
+          <div className={`flex flex-col justify-between rounded-xl border p-4 transition-all ${
+            patternLength === 16
+              ? 'border-slate-800/40 bg-slate-950/5 opacity-55'
+              : 'border-slate-800 bg-slate-950/20 hover:border-slate-700/80'
+          }`}>
+            <div>
+              <h4 className="text-xs font-bold text-slate-200">7. Bar Variation</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Adds deterministic, natural variations to bar 2, 3, and 4 relative to bar 1.
+              </p>
+            </div>
+            {patternLength === 16 ? (
+              <div className="mt-3 text-center py-2 text-xs font-semibold text-slate-500 bg-slate-900/40 rounded-lg border border-slate-850">
+                Requires 32/64 steps
+              </div>
+            ) : (
+              <button
+                onClick={onApplyBarVariation}
+                className="mt-3 w-full rounded-lg bg-slate-800 py-2 text-xs font-semibold text-indigo-400 border border-slate-700 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all"
+              >
+                Apply Bar Variation
+              </button>
+            )}
           </div>
 
         </div>

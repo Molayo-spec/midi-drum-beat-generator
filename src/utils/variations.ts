@@ -1,4 +1,5 @@
-import { DrumGrid, InstrumentId, createEmptyGrid, Step } from '@/types';
+import { DrumGrid, InstrumentId, Step } from '@/types';
+import { clampVelocity } from './velocity';
 
 // Simple Seed-based Pseudo-Random Number Generator (LCG)
 export class SeededRandom {
@@ -46,7 +47,7 @@ export const cloneGrid = (grid: DrumGrid): DrumGrid => {
 export const resizeGrid = (grid: DrumGrid, targetLength: number): DrumGrid => {
   const newGrid = {} as DrumGrid;
   const currentLength = grid['kick']?.length || 16;
-  
+
   (Object.keys(grid) as InstrumentId[]).forEach(inst => {
     if (targetLength > currentLength) {
       // Expand: repeat current pattern
@@ -85,45 +86,294 @@ export const humanize = (grid: DrumGrid, seed: number): DrumGrid => {
   return output;
 };
 
-// 2. Add Fills: Inserts standard fills at the end of the pattern length
-export const addFills = (grid: DrumGrid, seed: number): DrumGrid => {
+// 2. Apply Fill: Inserts genre-specific fills at the end of the pattern length (overwriting the last 4 steps)
+export const applyFill = (
+  grid: DrumGrid,
+  patternLength: number,
+  seed: number,
+  selectedPresetId?: string
+): DrumGrid => {
   const output = cloneGrid(grid);
-  const rnd = new SeededRandom(seed);
 
-  const totalSteps = output.snare.length;
+  // Target last 4 steps
+  const targetEnd = patternLength;
+  const targetStart = patternLength - 4;
 
-  // Decide if we do a Snare fill, Closed Hat roll, or both
-  const fillType = rnd.nextInt(0, 2);
+  const plannedFills: Record<InstrumentId, Map<number, number>> = {
+    kick: new Map(),
+    snare: new Map(),
+    closedHat: new Map(),
+    openHat: new Map(),
+    clap: new Map()
+  };
 
-  if (fillType === 0 || fillType === 2) {
-    // Snare fill at the last 4 steps
-    const snareSteps = [totalSteps - 4, totalSteps - 3, totalSteps - 2, totalSteps - 1];
-    snareSteps.forEach((stepIdx, i) => {
-      if (stepIdx >= 0 && stepIdx < totalSteps) {
-        output.snare[stepIdx].active = true;
-        // Crescendo velocity: 70 -> 85 -> 100 -> 115
-        output.snare[stepIdx].velocity = 70 + i * 15;
-        output.snare[stepIdx].offset = rnd.nextInt(-4, 4); // tight timing
-      }
-    });
+  const setFillNote = (inst: InstrumentId, globalStepIdx: number, velocity: number) => {
+    if (globalStepIdx >= targetStart && globalStepIdx < targetEnd) {
+      plannedFills[inst].set(globalStepIdx, clampVelocity(velocity));
+    }
+  };
+
+  const getGlobalStep = (localFillStep: number): number => {
+    return targetStart + (localFillStep - 1);
+  };
+
+  const genre = selectedPresetId || '';
+
+  if (genre === 'rock') {
+    setFillNote('snare', getGlobalStep(1), 70);
+    setFillNote('snare', getGlobalStep(2), 85);
+    setFillNote('snare', getGlobalStep(3), 105);
+    setFillNote('snare', getGlobalStep(4), 120);
+
+    setFillNote('kick', getGlobalStep(1), 110);
+    setFillNote('kick', getGlobalStep(3), 110);
+
+    setFillNote('openHat', getGlobalStep(4), 120);
+  }
+  else if (genre === 'hiphop') {
+    setFillNote('snare', getGlobalStep(1), 95);
+    setFillNote('snare', getGlobalStep(2), 40); // ghost
+    setFillNote('snare', getGlobalStep(3), 115);
+    setFillNote('snare', getGlobalStep(4), 85);
+
+    setFillNote('kick', getGlobalStep(2), 95);
+    setFillNote('kick', getGlobalStep(4), 110);
+
+    setFillNote('closedHat', getGlobalStep(1), 75);
+    setFillNote('closedHat', getGlobalStep(2), 85);
+    setFillNote('closedHat', getGlobalStep(3), 75);
+    setFillNote('closedHat', getGlobalStep(4), 100);
+  }
+  else if (genre === 'trap') {
+    setFillNote('closedHat', getGlobalStep(1), 90);
+    setFillNote('closedHat', getGlobalStep(2), 110);
+    setFillNote('closedHat', getGlobalStep(3), 80);
+    setFillNote('closedHat', getGlobalStep(4), 115);
+
+    setFillNote('snare', getGlobalStep(2), 90);
+    setFillNote('snare', getGlobalStep(3), 105);
+    setFillNote('snare', getGlobalStep(4), 120);
+
+    setFillNote('clap', getGlobalStep(3), 110);
+  }
+  else if (genre === 'funk') {
+    setFillNote('snare', getGlobalStep(1), 40); // ghost
+    setFillNote('snare', getGlobalStep(2), 85);
+    setFillNote('snare', getGlobalStep(3), 115);
+    setFillNote('snare', getGlobalStep(4), 40); // ghost
+
+    setFillNote('kick', getGlobalStep(1), 115);
+    setFillNote('kick', getGlobalStep(3), 95);
+
+    setFillNote('closedHat', getGlobalStep(1), 95);
+    setFillNote('closedHat', getGlobalStep(2), 80);
+    setFillNote('closedHat', getGlobalStep(3), 95);
+    setFillNote('closedHat', getGlobalStep(4), 100);
+  }
+  else if (genre === 'edm') {
+    setFillNote('snare', getGlobalStep(1), 80);
+    setFillNote('snare', getGlobalStep(2), 95);
+    setFillNote('snare', getGlobalStep(3), 110);
+    setFillNote('snare', getGlobalStep(4), 125);
+
+    setFillNote('clap', getGlobalStep(3), 120);
+    setFillNote('clap', getGlobalStep(4), 120);
+
+    setFillNote('kick', getGlobalStep(1), 120);
+    setFillNote('kick', getGlobalStep(4), 120);
+
+    setFillNote('openHat', getGlobalStep(2), 110);
+  }
+  else if (genre === 'ballad') {
+    setFillNote('snare', getGlobalStep(2), 35); // ghost
+    setFillNote('snare', getGlobalStep(3), 70); // soft
+    setFillNote('snare', getGlobalStep(4), 95); // normal
+
+    setFillNote('kick', getGlobalStep(1), 100);
+
+    setFillNote('closedHat', getGlobalStep(1), 70);
+    setFillNote('closedHat', getGlobalStep(3), 70);
+  }
+  else if (genre === 'reggaeton') {
+    setFillNote('snare', getGlobalStep(1), 110);
+    setFillNote('snare', getGlobalStep(2), 90);
+    setFillNote('snare', getGlobalStep(3), 110);
+    setFillNote('snare', getGlobalStep(4), 70);
+
+    setFillNote('clap', getGlobalStep(1), 90);
+    setFillNote('clap', getGlobalStep(3), 100);
+
+    setFillNote('kick', getGlobalStep(1), 120);
+    setFillNote('kick', getGlobalStep(3), 115);
+  }
+  else {
+    setFillNote('snare', getGlobalStep(1), 70);
+    setFillNote('snare', getGlobalStep(2), 85);
+    setFillNote('snare', getGlobalStep(3), 100);
+    setFillNote('snare', getGlobalStep(4), 115);
   }
 
-  if (fillType === 1 || fillType === 2) {
-    // Hat fill (rapid roll on the last 2 steps)
-    const stepA = totalSteps - 2;
-    const stepB = totalSteps - 1;
+  // Apply the collected fills to the output grid, keeping the original offsets if applicable
+  const instruments: InstrumentId[] = ['kick', 'snare', 'closedHat', 'openHat', 'clap'];
 
-    if (stepA >= 0 && stepA < totalSteps) {
-      output.closedHat[stepA].active = true;
-      output.closedHat[stepA].velocity = 95;
-      output.closedHat[stepA].offset = -15; // slightly rushed
-    }
+  instruments.forEach(inst => {
+    for (let i = targetStart; i < targetEnd; i++) {
+      const originalStep = grid[inst][i];
+      const targetVelocity = plannedFills[inst].get(i);
 
-    if (stepB >= 0 && stepB < totalSteps) {
-      output.closedHat[stepB].active = true;
-      output.closedHat[stepB].velocity = 110;
-      output.closedHat[stepB].offset = 0;
+      if (targetVelocity !== undefined) {
+        if (originalStep && originalStep.active) {
+          // Keep the original offset, update velocity
+          output[inst][i] = {
+            ...originalStep,
+            velocity: targetVelocity
+          };
+        } else {
+          // Create new note with offset 0
+          output[inst][i] = {
+            active: true,
+            velocity: targetVelocity,
+            offset: 0
+          };
+        }
+      } else {
+        // Deactivate step (follow standard empty step schema)
+        output[inst][i] = {
+          active: false,
+          velocity: 100,
+          offset: 0
+        };
+      }
     }
+  });
+
+  return output;
+};
+
+// 7. Apply Bar Variation: Creates deterministic variations bar by bar
+export const applyBarVariation = (
+  grid: DrumGrid,
+  patternLength: number,
+  seed: number
+): DrumGrid => {
+  const output = cloneGrid(grid);
+  if (patternLength === 16) {
+    return output; // No variation for 1-bar patterns
+  }
+
+  const rnd = new SeededRandom(seed);
+  const instruments = Object.keys(output) as InstrumentId[];
+
+  const isCoreStep = (inst: InstrumentId, idx: number): boolean => {
+    const localIdx = idx % 16;
+    if (inst === 'kick' && (localIdx % 8 === 0)) return true;
+    if ((inst === 'snare' || inst === 'clap') && (localIdx % 8 === 4)) return true;
+    return false;
+  };
+
+  const applyWeakVariation = (barIdx: number) => {
+    const startStep = barIdx * 16;
+    const endStep = startStep + 16;
+    instruments.forEach(inst => {
+      for (let i = startStep; i < endStep; i++) {
+        const step = output[inst][i];
+        if (!step) continue;
+
+        if (inst === 'closedHat' || inst === 'openHat') {
+          if (step.active) {
+            const velChange = rnd.nextInt(-10, 10);
+            step.velocity = clampVelocity(step.velocity + velChange);
+          } else {
+            if (inst === 'closedHat' && rnd.next() < 0.15) {
+              step.active = true;
+              step.velocity = rnd.nextInt(70, 95);
+              step.offset = 0;
+            }
+          }
+        }
+      }
+    });
+  };
+
+  const applyMediumVariation = (barIdx: number) => {
+    const startStep = barIdx * 16;
+    const endStep = startStep + 16;
+    instruments.forEach(inst => {
+      for (let i = startStep; i < endStep; i++) {
+        const step = output[inst][i];
+        if (!step) continue;
+
+        if (inst === 'closedHat' || inst === 'openHat') {
+          if (step.active) {
+            if (rnd.next() < 0.2) {
+              step.active = false;
+              step.velocity = 100;
+              step.offset = 0;
+            } else {
+              const velChange = rnd.nextInt(-12, 12);
+              step.velocity = clampVelocity(step.velocity + velChange);
+            }
+          } else {
+            if (rnd.next() < 0.2) {
+              step.active = true;
+              step.velocity = rnd.nextInt(70, 100);
+              step.offset = 0;
+            }
+          }
+        } else {
+          if (!isCoreStep(inst, i)) {
+            if (step.active) {
+              if (rnd.next() < 0.25) {
+                if (rnd.next() < 0.5) {
+                  step.active = false;
+                  step.velocity = 100;
+                  step.offset = 0;
+                } else {
+                  step.velocity = rnd.nextInt(35, 50);
+                }
+              }
+            } else {
+              if (rnd.next() < 0.25) {
+                step.active = true;
+                step.velocity = rnd.nextInt(60, 75);
+                step.offset = 0;
+              }
+            }
+          }
+        }
+      }
+    });
+  };
+
+  if (patternLength === 32) {
+    applyWeakVariation(1);
+  } else if (patternLength === 64) {
+    applyWeakVariation(1);
+    applyMediumVariation(2);
+
+    // Bar 4: temporal isolation. Variation only on steps 1-12 (global indices startStep to startStep+11)
+    const barIdx = 3;
+    const startStep = barIdx * 16;
+    const endStep = startStep + 12;
+    instruments.forEach(inst => {
+      for (let i = startStep; i < endStep; i++) {
+        const step = output[inst][i];
+        if (!step) continue;
+
+        if (inst === 'closedHat' || inst === 'openHat') {
+          if (step.active) {
+            const velChange = rnd.nextInt(-10, 10);
+            step.velocity = clampVelocity(step.velocity + velChange);
+          } else {
+            if (inst === 'closedHat' && rnd.next() < 0.15) {
+              step.active = true;
+              step.velocity = rnd.nextInt(70, 95);
+              step.offset = 0;
+            }
+          }
+        }
+      }
+    });
   }
 
   return output;
@@ -191,12 +441,12 @@ export const randomize = (grid: DrumGrid, seed: number): DrumGrid => {
 // 5. Swing: Delays even steps relative to BPM to create a triplet/shuffle feel
 export const swing = (grid: DrumGrid, swingAmount: number, bpm: number): DrumGrid => {
   const output = cloneGrid(grid);
-  
+
   // Calculate 16th note step duration in milliseconds
   // 1 beat = 60000 / BPM ms
   // 16th note = 1 beat / 4 = 15000 / BPM ms
   const stepDurationMs = 15000.0 / bpm;
-  
+
   // Swing delays the even steps (0-indexed: 1, 3, 5, 7, 9, 11, 13, 15)
   // Max delay is 50% of the step duration (delays it halfway to the next step)
   const delayMs = (swingAmount / 100.0) * stepDurationMs * 0.5;
@@ -223,7 +473,7 @@ export const swing = (grid: DrumGrid, swingAmount: number, bpm: number): DrumGri
 // 6. Density: Adds or removes notes relative to the density factor (-5 to +5)
 export const density = (grid: DrumGrid, densityFactor: number, seed: number): DrumGrid => {
   if (densityFactor === 0) return grid;
-  
+
   const output = cloneGrid(grid);
   const rnd = new SeededRandom(seed);
   const instruments: InstrumentId[] = ['kick', 'snare', 'closedHat', 'openHat', 'clap'];
