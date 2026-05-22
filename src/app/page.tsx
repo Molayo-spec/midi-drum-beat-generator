@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, PRESETS } from '@/types';
+import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, PRESETS, Step } from '@/types';
 import { AudioEngine } from '@/utils/audioEngine';
 import { humanize, addFills, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
 import { exportToMidi } from '@/utils/midiExport';
@@ -23,6 +23,7 @@ export default function Home() {
   const [densityFactor, setDensityFactor] = useState(0);
   const [patternLength, setPatternLength] = useState(16);
   const [currentBar, setCurrentBar] = useState(0);
+  const [copiedBarData, setCopiedBarData] = useState<Record<InstrumentId, Step[]> | null>(null);
 
   // Manual Storage State & Feedback Toast
   const [hasSavedPattern, setHasSavedPattern] = useState(false);
@@ -209,6 +210,77 @@ export default function Home() {
     });
   };
 
+  const handleCopyCurrentBar = () => {
+    const startIdx = currentBar * 16;
+    const barData = {} as Record<InstrumentId, Step[]>;
+    
+    (Object.keys(grid) as InstrumentId[]).forEach((instId) => {
+      barData[instId] = grid[instId].slice(startIdx, startIdx + 16).map(step => ({ ...step }));
+    });
+    
+    setCopiedBarData(barData);
+    showToast(`Bar ${currentBar + 1} pattern copied.`, 'success');
+  };
+
+  const handlePasteToCurrentBar = () => {
+    if (!copiedBarData) return;
+    
+    const startIdx = currentBar * 16;
+    setGrid(prev => {
+      const newGrid = { ...prev };
+      (Object.keys(newGrid) as InstrumentId[]).forEach((instId) => {
+        newGrid[instId] = [...prev[instId]];
+        for (let i = 0; i < 16; i++) {
+          newGrid[instId][startIdx + i] = { ...copiedBarData[instId][i] };
+        }
+      });
+      return newGrid;
+    });
+    showToast(`Pasted to Bar ${currentBar + 1}.`, 'success');
+  };
+
+  const handleDuplicateBar1ToAll = () => {
+    if (patternLength !== 32 && patternLength !== 64) return;
+    
+    setGrid(prev => {
+      const newGrid = { ...prev };
+      const totalBars = patternLength / 16;
+      
+      (Object.keys(newGrid) as InstrumentId[]).forEach((instId) => {
+        newGrid[instId] = [...prev[instId]];
+        const bar1Data = prev[instId].slice(0, 16).map(step => ({ ...step }));
+        
+        for (let bar = 1; bar < totalBars; bar++) {
+          const startIdx = bar * 16;
+          for (let i = 0; i < 16; i++) {
+            newGrid[instId][startIdx + i] = { ...bar1Data[i] };
+          }
+        }
+      });
+      return newGrid;
+    });
+    showToast(`Bar 1 duplicated to all bars.`, 'success');
+  };
+
+  const handleClearCurrentBar = () => {
+    const startIdx = currentBar * 16;
+    setGrid(prev => {
+      const newGrid = { ...prev };
+      (Object.keys(newGrid) as InstrumentId[]).forEach((instId) => {
+        newGrid[instId] = [...prev[instId]];
+        for (let i = 0; i < 16; i++) {
+          newGrid[instId][startIdx + i] = {
+            active: false,
+            velocity: 100,
+            offset: 0
+          };
+        }
+      });
+      return newGrid;
+    });
+    showToast(`Bar ${currentBar + 1} cleared.`, 'info');
+  };
+
   const handleAudition = (instId: InstrumentId) => {
     if (audioEngineRef.current) {
       audioEngineRef.current.audition(instId);
@@ -333,6 +405,11 @@ export default function Home() {
             onAudition={handleAudition}
             currentBar={currentBar}
             onBarChange={setCurrentBar}
+            hasCopiedBar={copiedBarData !== null}
+            onCopyBar={handleCopyCurrentBar}
+            onPasteBar={handlePasteToCurrentBar}
+            onDuplicateBar1={handleDuplicateBar1ToAll}
+            onClearBar={handleClearCurrentBar}
           />
 
           {/* Controls & Variations Panel */}
