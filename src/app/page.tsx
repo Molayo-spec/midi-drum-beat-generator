@@ -321,6 +321,39 @@ export default function Home() {
     setGrid(newGrid);
     setBpm(preset.recommendedTempo);
     showToast(`"${preset.name}" 프리셋이 적용되었습니다.`, 'success');
+
+    // Option 1: Dev-only console.table output of active steps with velocities after Preset Apply
+    if (process.env.NODE_ENV === 'development') {
+      interface PresetApplyLogItem {
+        Instrument: InstrumentId;
+        'Global Step (1-based)': number;
+        'Bar': number;
+        'Local Step': number;
+        Velocity: number;
+      }
+      const activeStepsLog: PresetApplyLogItem[] = [];
+      (Object.keys(newGrid) as InstrumentId[]).forEach((instId) => {
+        newGrid[instId].forEach((step, idx) => {
+          if (step.active) {
+            activeStepsLog.push({
+              Instrument: instId,
+              'Global Step (1-based)': idx + 1,
+              'Bar': Math.floor(idx / 16) + 1,
+              'Local Step': (idx % 16) + 1,
+              Velocity: step.velocity
+            });
+          }
+        });
+      });
+      console.log(`=== DEV PRESET APPLY DEBUG: "${preset.name}" ===`);
+      console.log(`Pattern Length: ${patternLength} steps`);
+      console.log(`BPM: ${preset.recommendedTempo}`);
+      if (activeStepsLog.length > 0) {
+        console.table(activeStepsLog);
+      } else {
+        console.log('No active steps in this preset.');
+      }
+    }
   };
 
   const handlePatternLengthChange = (newLength: number) => {

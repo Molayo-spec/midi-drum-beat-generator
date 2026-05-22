@@ -14,6 +14,7 @@ import { clampVelocity } from './presets';
  */
 export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: string): void {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tracks: any[] = [];
     const totalSteps = grid['kick']?.length || 16;
 
@@ -105,8 +106,32 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
 
       let validationPassed = true;
       let actualEventCount = 0;
-      const mismatches: any[] = [];
-      const debugInfoRows: any[] = [];
+
+      interface MismatchItem {
+        type: 'MISSING_EVENT' | 'STEP_MISMATCH' | 'VELOCITY_MISMATCH' | 'EXTRA_EVENT';
+        instrument: string;
+        midiNote: number;
+        globalStep: number | string;
+        expectedTick: number | string;
+        actualTick: number | string;
+        detail?: string;
+      }
+      const mismatches: MismatchItem[] = [];
+
+      interface DebugInfoRow {
+        Instrument: string;
+        NoteNum: number;
+        'Global Step (0-based)': number;
+        'User Step (1-based)': number;
+        Bar: number;
+        'Local Step': number;
+        'Expected Tick (PPQ=128)': number;
+        'Actual Tick (Parsed)': number | string;
+        'Expected Vel': number;
+        'Actual Vel': number | string;
+        Status: 'MATCH' | 'FAIL';
+      }
+      const debugInfoRows: DebugInfoRow[] = [];
 
       try {
         const parsed = parseMidiBytes(midiBytes);
@@ -195,7 +220,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
           }
         });
 
-      } catch (parseError: any) {
+      } catch (parseError: unknown) {
         console.error('Failed to parse exported MIDI for validation:', parseError);
         validationPassed = false;
       }

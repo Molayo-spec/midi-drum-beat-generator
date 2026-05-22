@@ -252,7 +252,7 @@ export const GENRE_PRESETS: GenrePreset[] = [
   }
 ];
 
-export const clampVelocity = (value: any): number => {
+export const clampVelocity = (value: unknown): number => {
   if (value === undefined || value === null || typeof value !== 'number' || Number.isNaN(value)) {
     return 100;
   }
