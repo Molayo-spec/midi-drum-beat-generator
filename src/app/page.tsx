@@ -465,35 +465,43 @@ export default function Home() {
 
     // Option 1: Dev-only console.table output of active steps with velocities after Preset Apply
     if (process.env.NODE_ENV === 'development') {
-      interface PresetApplyLogItem {
-        Instrument: InstrumentId;
-        'Global Step (1-based)': number;
-        'Bar': number;
-        'Local Step': number;
-        Velocity: number;
+      interface PresetSummaryItem {
+        instrument: InstrumentId;
+        count: number;
+        avgVelocity: number;
+        minVelocity: number;
+        maxVelocity: number;
+        offsetCount: number;
+        ghostCount: number;
       }
-      const activeStepsLog: PresetApplyLogItem[] = [];
+      const summaryLog: PresetSummaryItem[] = [];
+
       (Object.keys(newGrid) as InstrumentId[]).forEach((instId) => {
-        newGrid[instId].forEach((step, idx) => {
-          if (step.active) {
-            activeStepsLog.push({
-              Instrument: instId,
-              'Global Step (1-based)': idx + 1,
-              'Bar': Math.floor(idx / 16) + 1,
-              'Local Step': (idx % 16) + 1,
-              Velocity: step.velocity
-            });
-          }
+        const steps = newGrid[instId];
+        const activeSteps = steps.filter(s => s.active);
+
+        const count = activeSteps.length;
+        const velocities = activeSteps.map(s => s.velocity);
+        const avgVelocity = count > 0 ? Math.round(velocities.reduce((a, b) => a + b, 0) / count) : 0;
+        const minVelocity = count > 0 ? Math.min(...velocities) : 0;
+        const maxVelocity = count > 0 ? Math.max(...velocities) : 0;
+        const offsetCount = activeSteps.filter(s => s.offset !== 0).length;
+        const ghostCount = activeSteps.filter(s => s.velocity <= 50).length;
+
+        summaryLog.push({
+          instrument: instId,
+          count,
+          avgVelocity,
+          minVelocity,
+          maxVelocity,
+          offsetCount,
+          ghostCount
         });
       });
-      console.log(`=== DEV PRESET APPLY DEBUG: "${preset.name}" ===`);
-      console.log(`Pattern Length: ${patternLength} steps`);
-      console.log(`BPM: ${preset.recommendedTempo}`);
-      if (activeStepsLog.length > 0) {
-        console.table(activeStepsLog);
-      } else {
-        console.log('No active steps in this preset.');
-      }
+
+      console.log(`=== DEV PRESET APPLY SUMMARY: "${preset.name}" ===`);
+      console.log(`Pattern Length: ${patternLength} steps | BPM: ${preset.recommendedTempo}`);
+      console.table(summaryLog);
     }
   };
 
@@ -585,7 +593,7 @@ export default function Home() {
 
   const handleApplyBarVariation = () => {
     setGrid(prev => {
-      const nextGrid = applyBarVariation(prev, patternLength, seed);
+      const nextGrid = applyBarVariation(prev, patternLength, seed, selectedPresetId);
       logGridDiff('Apply Bar Variation', prev, nextGrid);
       return nextGrid;
     });
