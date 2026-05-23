@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download } from 'lucide-react';
+import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download, Clock } from 'lucide-react';
 import { PRESETS } from '@/utils/presets';
+import { GroovePresetId } from '@/utils/groove';
 
 interface ControlPanelProps {
   bpm: number;
@@ -13,41 +14,49 @@ interface ControlPanelProps {
   selectedPresetId: string;
   onPresetSelect: (presetId: string) => void;
   onApplyPreset: () => void;
-  
+
   // Pattern Length
   patternLength: number;
   onPatternLengthChange: (length: number) => void;
-  
+
   // Manual Save/Load UX
   onSavePattern: () => void;
   onLoadPattern: () => void;
   onClearSave: () => void;
   hasSavedPattern: boolean;
   lastAutoSaveTime: string;
-  
+
   // MIDI Export
   onExportMidi: () => void;
-  
+
   // Seed Control
   seed: number;
   onSeedChange: (seed: number) => void;
   onRandomizeSeed: () => void;
-  
+
   // Variations Action Callbacks
   onApplyHumanize: () => void;
   onApplyFill: () => void;
   onApplyBarVariation: () => void;
   onApplySimplify: () => void;
   onApplyRandomize: () => void;
-  
+
   // Swing & Density Slider States
   swingAmount: number;
   onSwingAmountChange: (swing: number) => void;
   onApplySwing: () => void;
-  
+
   densityFactor: number;
   onDensityFactorChange: (density: number) => void;
   onApplyDensity: () => void;
+
+  // New Timing Feel / Groove Handlers
+  onApplyBasicSwing: (swingTicks: number) => void;
+  onApplyHumanizeTiming: () => void;
+  onResetTiming: () => void;
+  onApplyGroovePreset: (presetId: GroovePresetId) => void;
+  onApplyLaidBackGroove: () => void;
+  onApplyPushGroove: () => void;
 }
 
 export default function ControlPanel({
@@ -80,17 +89,23 @@ export default function ControlPanel({
   onApplySwing,
   densityFactor,
   onDensityFactorChange,
-  onApplyDensity
+  onApplyDensity,
+  onApplyBasicSwing,
+  onApplyHumanizeTiming,
+  onResetTiming,
+  onApplyGroovePreset,
+  onApplyLaidBackGroove,
+  onApplyPushGroove
 }: ControlPanelProps) {
   return (
     <div className="flex flex-col gap-6 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5 backdrop-blur-xl md:p-6">
-      
+
       {/* Top Section: Action Buttons, Save Status, BPM, Presets */}
       <div className="flex flex-col gap-4">
-        
+
         {/* Buttons & Status Row */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          
+
           {/* Button Group */}
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
             <button
@@ -116,7 +131,7 @@ export default function ControlPanel({
 
             <button
               onClick={onClear}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-800/40 px-3.5 py-3 text-xs font-semibold text-slate-300 transition-all hover:bg-slate-800 hover:text-white"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-880/40 px-3.5 py-3 text-xs font-semibold text-slate-300 transition-all hover:bg-slate-800 hover:text-white"
               title="Clear all steps in the grid"
             >
               <RotateCcw size={13} />
@@ -182,7 +197,7 @@ export default function ControlPanel({
 
         {/* BPM & Selector Controls Row */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-t border-slate-800/40 pt-4">
-          
+
           {/* BPM Slider */}
           <div className="flex flex-1 flex-col gap-1.5 sm:max-w-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-400">
@@ -266,7 +281,7 @@ export default function ControlPanel({
               </div>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <button
               onClick={onRandomizeSeed}
@@ -298,7 +313,7 @@ export default function ControlPanel({
 
         {/* 2x2 or Responsive Grid for variations */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-          
+
           {/* Box 1: Humanize */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/20 p-4 transition-all hover:border-slate-700/80">
             <div>
@@ -453,6 +468,164 @@ export default function ControlPanel({
             )}
           </div>
 
+        </div>
+      </div>
+
+      <hr className="border-slate-800/60" />
+
+      {/* Timing Feel & Groove Section */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <Clock size={14} className="text-indigo-400" />
+          <span>Timing Feel / Groove</span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {/* Group A: Basic Timing */}
+          <div className="rounded-xl border border-slate-800 bg-slate-950/20 p-5 space-y-4">
+            <div>
+              <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider text-indigo-400">A. Basic Timing</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400 font-medium">
+                Adjust the overall microtiming offset and swing of the sequencer steps.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  onClick={() => onApplyBasicSwing(4)}
+                  className="rounded-lg bg-slate-850 hover:bg-indigo-500/10 border border-slate-800 hover:border-indigo-500/30 py-2.5 text-center transition-all"
+                  title="Subtle 16th swing"
+                >
+                  <span className="block text-xs font-semibold text-slate-200">Light Swing</span>
+                  <span className="text-[9px] text-slate-500 block mt-0.5 font-mono">4 Ticks</span>
+                </button>
+                <button
+                  onClick={() => onApplyBasicSwing(7)}
+                  className="rounded-lg bg-slate-850 hover:bg-indigo-500/10 border border-slate-800 hover:border-indigo-500/30 py-2.5 text-center transition-all"
+                  title="Clear off-beat delay"
+                >
+                  <span className="block text-xs font-semibold text-slate-200">Medium Swing</span>
+                  <span className="text-[9px] text-slate-500 block mt-0.5 font-mono">7 Ticks</span>
+                </button>
+                <button
+                  onClick={() => onApplyBasicSwing(10)}
+                  className="rounded-lg bg-slate-850 hover:bg-indigo-500/10 border border-slate-800 hover:border-indigo-500/30 py-2.5 text-center transition-all"
+                  title="Strong bounce feel"
+                >
+                  <span className="block text-xs font-semibold text-slate-200">Heavy Swing</span>
+                  <span className="text-[9px] text-slate-500 block mt-0.5 font-mono">10 Ticks</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mt-1">
+                <button
+                  onClick={onApplyHumanizeTiming}
+                  className="rounded-lg bg-slate-850 hover:bg-indigo-500/10 border border-slate-800 hover:border-indigo-500/30 py-2.5 text-center transition-all"
+                  title="Small deterministic timing drift"
+                >
+                  <span className="block text-xs font-semibold text-slate-200">Humanize Timing</span>
+                  <span className="text-[9px] text-slate-500 block mt-0.5 font-mono">±4 Ticks</span>
+                </button>
+                <button
+                  onClick={onApplyLaidBackGroove}
+                  className="rounded-lg bg-slate-850 hover:bg-indigo-500/10 border border-slate-800 hover:border-indigo-500/30 py-2.5 text-center transition-all"
+                  title="snare/clap/hats delayed, kick on grid"
+                >
+                  <span className="block text-xs font-semibold text-slate-200">Laid-Back</span>
+                  <span className="text-[9px] text-slate-500 block mt-0.5 font-mono">+2~+5 Ticks</span>
+                </button>
+                <button
+                  onClick={onApplyPushGroove}
+                  className="rounded-lg bg-slate-850 hover:bg-indigo-500/10 border border-slate-800 hover:border-indigo-500/30 py-2.5 text-center transition-all"
+                  title="kick and hats pushed ahead"
+                >
+                  <span className="block text-xs font-semibold text-slate-200">Push Groove</span>
+                  <span className="text-[9px] text-slate-500 block mt-0.5 font-mono">-2~-4 Ticks</span>
+                </button>
+              </div>
+
+              <div className="mt-2">
+                <button
+                  onClick={onResetTiming}
+                  className="w-full rounded-lg bg-slate-850 hover:bg-rose-500/10 border border-slate-800 hover:border-rose-500/20 py-2.5 text-center transition-all group"
+                  title="Reset all offsets to zero"
+                >
+                  <span className="block text-xs font-semibold text-slate-300 group-hover:text-rose-400 transition-colors">Reset Timing Offsets</span>
+                  <span className="text-[9px] text-slate-500 group-hover:text-rose-400/80 block mt-0.5 font-medium transition-colors">Reset all offsets to zero</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Group B: Genre Groove */}
+          <div className="rounded-xl border border-slate-800 bg-slate-950/20 p-5 space-y-4">
+            <div>
+              <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider text-emerald-400">B. Genre Groove</h4>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400 font-medium">
+                Apply musical feel presets. Operates independently of the drum genre preset.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button
+                onClick={() => onApplyGroovePreset('kpop-tight')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Clean modern K-pop timing"
+              >
+                <span className="block text-xs font-semibold text-slate-200">K-pop Tight</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Clean timing</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('kpop-bounce')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Polished dance-pop bounce"
+              >
+                <span className="block text-xs font-semibold text-slate-200">K-pop Bounce</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Pop bounce</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('jersey-bounce')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Stronger club bounce"
+              >
+                <span className="block text-xs font-semibold text-slate-200">Jersey Bounce</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Jersey feel</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('trap-loose')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Loose hat timing"
+              >
+                <span className="block text-xs font-semibold text-slate-200">Trap Loose</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Hat drift</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('funk-pocket')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Laid-back pocket"
+              >
+                <span className="block text-xs font-semibold text-slate-200">Funk Pocket</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Laid-back</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('reggaeton-push')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Forward dembow feel"
+              >
+                <span className="block text-xs font-semibold text-slate-200">Reggaeton Push</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Dembow push</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('ballad-human')}
+                className="rounded-lg bg-slate-850 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-500/30 py-2 text-center transition-all"
+                title="Soft human timing"
+              >
+                <span className="block text-xs font-semibold text-slate-200">Ballad Human</span>
+                <span className="text-[9px] text-slate-500 block mt-0.5 font-medium">Soft timing</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

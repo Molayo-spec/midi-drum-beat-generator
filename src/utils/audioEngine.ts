@@ -290,8 +290,10 @@ export class AudioEngine {
     INSTRUMENTS.forEach(inst => {
       const step = this.grid![inst.id][stepIndex];
       if (step && step.active) {
-        // Calculate offset in seconds
-        const stepTime = time + (step.offset / 1000.0);
+        // Calculate offset in seconds (1 step = 32 ticks)
+        const stepDuration = 60.0 / this.bpm / 4.0;
+        const offsetSeconds = (step.offset / 32.0) * stepDuration;
+        const stepTime = time + offsetSeconds;
         this.synthesizer.trigger(inst.id, this.ctx!, stepTime, step.velocity);
       }
     });

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { InstrumentId, DrumGrid as DrumGridType, INSTRUMENTS } from '@/types';
-import { Volume2, Copy, Clipboard, CopyPlus, Trash2 } from 'lucide-react';
+import { Volume2, Copy, Clipboard, CopyPlus, Trash2, Clock } from 'lucide-react';
 
 interface DrumGridProps {
   grid: DrumGridType;
@@ -17,6 +17,7 @@ interface DrumGridProps {
   onPasteBar: () => void;
   onDuplicateBar1: () => void;
   onClearBar: () => void;
+  appliedTimingLabel: string;
 }
 
 export default function DrumGrid({
@@ -31,7 +32,8 @@ export default function DrumGrid({
   onCopyBar,
   onPasteBar,
   onDuplicateBar1,
-  onClearBar
+  onClearBar,
+  appliedTimingLabel
 }: DrumGridProps) {
   const [isMouseDown, setIsMouseDown] = useState(false);
   const [dragMode, setDragMode] = useState<boolean | null>(null);
@@ -65,86 +67,99 @@ export default function DrumGrid({
   return (
     <div className="w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 backdrop-blur-xl md:p-6">
       
-      {/* Bar Selector Switcher (Hidden if patternLength is 16) */}
-      {patternLength > 16 && (
-        <div className="mb-4 flex items-center justify-between border-b border-slate-800/40 pb-3 flex-wrap gap-3">
-          
-          {/* Left: Bar Selector & Bar Actions Toolkit */}
-          <div className="flex items-center flex-wrap gap-3">
-            {/* Bar Selector */}
-            <div className="flex items-center gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
-              {Array.from({ length: Math.ceil(patternLength / 16) }).map((_, barIdx) => {
-                const isActive = currentBar === barIdx;
-                const startStep = barIdx * 16 + 1;
-                const endStep = (barIdx + 1) * 16;
-                return (
-                  <button
-                    key={barIdx}
-                    onClick={() => onBarChange(barIdx)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 ${
-                      isActive
-                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                    }`}
-                  >
-                    Bar {barIdx + 1} <span className="opacity-60 font-medium">({startStep}-{endStep})</span>
-                  </button>
-                );
-              })}
-            </div>
+      {/* Top Header Row (Always visible for Timing Feel badge & Step index descriptor) */}
+      <div className="mb-4 flex items-center justify-between border-b border-slate-800/40 pb-3 flex-wrap gap-3">
+        {/* Left Side: Switcher / Actions (if patternLength > 16) or title info */}
+        <div className="flex items-center flex-wrap gap-3">
+          {patternLength > 16 ? (
+            <>
+              {/* Bar Selector */}
+              <div className="flex items-center gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
+                {Array.from({ length: Math.ceil(patternLength / 16) }).map((_, barIdx) => {
+                  const isActive = currentBar === barIdx;
+                  const startStep = barIdx * 16 + 1;
+                  const endStep = (barIdx + 1) * 16;
+                  return (
+                    <button
+                      key={barIdx}
+                      onClick={() => onBarChange(barIdx)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 ${
+                        isActive
+                          ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                      }`}
+                    >
+                      Bar {barIdx + 1} <span className="opacity-60 font-medium">({startStep}-{endStep})</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Bar Actions Toolkit */}
-            <div className="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
-              <button
-                onClick={onCopyBar}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 flex items-center gap-1"
-                title="Copy current bar pattern"
-              >
-                <Copy size={13} />
-                <span>Copy Bar</span>
-              </button>
-              
-              <button
-                onClick={onPasteBar}
-                disabled={!hasCopiedBar}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 flex items-center gap-1 ${
-                  hasCopiedBar
-                    ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 cursor-pointer'
-                    : 'text-slate-600 cursor-not-allowed opacity-50'
-                }`}
-                title="Paste copied pattern to current bar"
-              >
-                <Clipboard size={13} />
-                <span>Paste Bar</span>
-              </button>
-              
-              <button
-                onClick={onDuplicateBar1}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 flex items-center gap-1"
-                title="Duplicate Bar 1 to all other bars"
-              >
-                <CopyPlus size={13} />
-                <span>Duplicate Bar 1</span>
-              </button>
-              
-              <div className="w-px h-4 bg-slate-800 mx-0.5" />
-              
-              <button
-                onClick={onClearBar}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all duration-200 flex items-center gap-1"
-                title="Clear current bar steps (No confirm)"
-              >
-                <Trash2 size={13} />
-                <span>Clear Bar</span>
-              </button>
+              {/* Bar Actions Toolkit */}
+              <div className="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
+                <button
+                  onClick={onCopyBar}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 flex items-center gap-1"
+                  title="Copy current bar pattern"
+                >
+                  <Copy size={13} />
+                  <span>Copy Bar</span>
+                </button>
+
+                <button
+                  onClick={onPasteBar}
+                  disabled={!hasCopiedBar}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 flex items-center gap-1 ${
+                    hasCopiedBar
+                      ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 cursor-pointer'
+                      : 'text-slate-600 cursor-not-allowed opacity-50'
+                  }`}
+                  title="Paste copied pattern to current bar"
+                >
+                  <Clipboard size={13} />
+                  <span>Paste Bar</span>
+                </button>
+
+                <button
+                  onClick={onDuplicateBar1}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 flex items-center gap-1"
+                  title="Duplicate Bar 1 to all other bars"
+                >
+                  <CopyPlus size={13} />
+                  <span>Duplicate Bar 1</span>
+                </button>
+
+                <div className="w-px h-4 bg-slate-800 mx-0.5" />
+
+                <button
+                  onClick={onClearBar}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all duration-200 flex items-center gap-1"
+                  title="Clear current bar steps (No confirm)"
+                >
+                  <Trash2 size={13} />
+                  <span>Clear Bar</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-1.5">
+              Sequencer Grid
             </div>
+          )}
+        </div>
+
+        {/* Right Side: Groove/Timing badge & step details */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 bg-slate-950/60 border border-slate-800/80 px-3 py-1.5 rounded-xl">
+            <Clock size={12} className="text-indigo-400" />
+            <span>Groove/Timing:</span>
+            <span className="text-indigo-300 font-bold">{appliedTimingLabel}</span>
           </div>
-          
-          <span className="text-xs font-medium text-slate-500 bg-slate-900/40 border border-slate-800/40 px-2.5 py-1 rounded-lg">
+          <span className="text-xs font-medium text-slate-500 bg-slate-900/40 border border-slate-800/40 px-2.5 py-1.5 rounded-xl">
             Viewing steps {startIdx + 1} - {startIdx + 16} of {patternLength}
           </span>
         </div>
-      )}
+      </div>
 
       {/* Scrollable Container (Locks at 756px max content minWidth, preventing scrollbar jitter) */}
       <div 

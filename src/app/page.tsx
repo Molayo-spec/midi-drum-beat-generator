@@ -6,9 +6,49 @@ import { PRESETS, GENRE_PRESETS, buildPresetGrid } from '@/utils/presets';
 import { AudioEngine } from '@/utils/audioEngine';
 import { humanize, applyBarVariation, applyFill, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
 import { exportToMidi } from '@/utils/midiExport';
+import {
+  clampOffset,
+  resetOffsets,
+  applySwing,
+  applyHumanizeTiming,
+  applyLaidBackGroove,
+  applyPushGroove,
+  applyGroovePreset,
+  GroovePresetId
+} from '@/utils/groove';
 import DrumGrid from '@/components/DrumGrid';
 import ControlPanel from '@/components/ControlPanel';
 import { Sparkles, Music, HelpCircle, ArrowRight } from 'lucide-react';
+
+/**
+ * Sanitizes and upgrades old or legacy drum grid storage schemas.
+ * Ensures the timing offsets exist and are properly clamped.
+ */
+const sanitizeGrid = (loadedGrid: unknown): DrumGridType => {
+  const defaultGrid = createEmptyGrid();
+  const cleanGrid = {} as DrumGridType;
+  const instruments: InstrumentId[] = ['kick', 'snare', 'closedHat', 'openHat', 'clap'];
+
+  const gridObj = loadedGrid && typeof loadedGrid === 'object' ? (loadedGrid as Record<string, unknown>) : null;
+
+  instruments.forEach(inst => {
+    const loadedSteps = gridObj?.[inst];
+    if (Array.isArray(loadedSteps)) {
+      cleanGrid[inst] = loadedSteps.map((stepItem: unknown) => {
+        const stepObj = stepItem && typeof stepItem === 'object' ? (stepItem as Record<string, unknown>) : null;
+        return {
+          active: !!stepObj?.active,
+          velocity: typeof stepObj?.velocity === 'number' ? Math.max(0, Math.min(127, stepObj.velocity)) : 100,
+          offset: clampOffset(stepObj?.offset)
+        };
+      });
+    } else {
+      cleanGrid[inst] = defaultGrid[inst];
+    }
+  });
+
+  return cleanGrid;
+};
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -25,6 +65,7 @@ export default function Home() {
   const [patternLength, setPatternLength] = useState(16);
   const [currentBar, setCurrentBar] = useState(0);
   const [copiedBarData, setCopiedBarData] = useState<Record<InstrumentId, Step[]> | null>(null);
+  const [appliedTimingLabel, setAppliedTimingLabel] = useState('Standard (Clean)');
 
   // Manual Storage State & Feedback Toast
   const [hasSavedPattern, setHasSavedPattern] = useState(false);
@@ -55,16 +96,17 @@ export default function Home() {
       setHasSavedPattern(true);
     }
 
-    // Load active draft state from localStorage on mount (fallback to legacy state key for seamless transition)
+        // Load active draft state from localStorage on mount (fallback to legacy state key for seamless transition)
     const savedDraft = localStorage.getItem('midi_drum_beat_generator_draft') || localStorage.getItem('midi_drum_beat_generator_state');
     if (savedDraft) {
       try {
         const parsed = JSON.parse(savedDraft);
-        if (parsed.grid) setGrid(parsed.grid);
+        if (parsed.grid) setGrid(sanitizeGrid(parsed.grid));
         if (parsed.bpm) setBpm(parsed.bpm);
         if (parsed.seed) setSeed(parsed.seed);
         if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
         if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
+        if (parsed.appliedTimingLabel) setAppliedTimingLabel(parsed.appliedTimingLabel);
         
         // Restore selectedPresetId with safety check
         if (parsed.selectedPresetId) {
@@ -101,14 +143,14 @@ export default function Home() {
   // Auto-save active draft to localStorage on modifications
   useEffect(() => {
     if (mounted) {
-      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar };
+      const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, appliedTimingLabel };
       localStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
       
       const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLastAutoSaveTime(timeStr);
     }
-  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, mounted]);
+  }, [grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, appliedTimingLabel, mounted]);
 
   // Sync grid & bpm changes with AudioEngine during active playback
   useEffect(() => {
@@ -138,13 +180,14 @@ export default function Home() {
     if (window.confirm('정말로 시퀀서 그리드를 전체 초기화하시겠습니까?')) {
       setGrid(createEmptyGrid(patternLength));
       setSelectedPresetId('');
+      setAppliedTimingLabel('Standard (Clean)');
       showToast('그리드를 초기화했습니다.', 'info');
     }
   };
 
   // Manual Storage Handlers
   const handleSavePattern = () => {
-    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar };
+    const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, appliedTimingLabel };
     localStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
     setHasSavedPattern(true);
     showToast('비트 패턴을 수동 저장했습니다! (체크포인트 생성)', 'success');
@@ -155,11 +198,12 @@ export default function Home() {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (parsed.grid) setGrid(parsed.grid);
+        if (parsed.grid) setGrid(sanitizeGrid(parsed.grid));
         if (parsed.bpm) setBpm(parsed.bpm);
         if (parsed.seed) setSeed(parsed.seed);
         if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
         if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
+        if (parsed.appliedTimingLabel) setAppliedTimingLabel(parsed.appliedTimingLabel);
         
         // Restore selectedPresetId with safety check
         if (parsed.selectedPresetId) {
@@ -202,6 +246,7 @@ export default function Home() {
       setSeed(42);
       setSwingAmount(0);
       setDensityFactor(0);
+      setAppliedTimingLabel('Standard (Clean)');
 
       showToast('수동 저장 데이터를 삭제하고 기본 프리셋(Hip-hop)으로 초기화했습니다.', 'info');
     }
@@ -322,6 +367,7 @@ export default function Home() {
     const newGrid = buildPresetGrid(preset.pattern, patternLength);
     setGrid(newGrid);
     setBpm(preset.recommendedTempo);
+    setAppliedTimingLabel('Standard (Clean)');
     showToast(`"${preset.name}" 프리셋이 적용되었습니다.`, 'success');
 
     // Option 1: Dev-only console.table output of active steps with velocities after Preset Apply
@@ -472,9 +518,152 @@ export default function Home() {
     showToast('일부 스텝을 무작위 토글(Randomize)했습니다.', 'success');
   };
 
-  const handleApplySwing = () => {
-    setGrid(prev => swing(prev, swingAmount, bpm));
-    showToast(`Swing 강도(${swingAmount}%)를 비트에 적용했습니다.`, 'success');
+  const logTimingDiff = (action: string, oldGrid: DrumGridType, newGrid: DrumGridType) => {
+    if (process.env.NODE_ENV !== 'development') return;
+
+    interface TimingDiffItem {
+      action: string;
+      instrument: InstrumentId;
+      globalStep: number;
+      bar: number;
+      localStep: number;
+      beforeOffset: number;
+      afterOffset: number;
+      beforeActive: boolean;
+      afterActive: boolean;
+      beforeVelocity: number;
+      afterVelocity: number;
+    }
+
+    const diffs: TimingDiffItem[] = [];
+    const instruments = Object.keys(newGrid) as InstrumentId[];
+
+    instruments.forEach(inst => {
+      const oldSteps = oldGrid[inst];
+      const newSteps = newGrid[inst];
+      const length = Math.max(oldSteps.length, newSteps.length);
+
+      for (let i = 0; i < length; i++) {
+        const oldStep = oldSteps[i];
+        const newStep = newSteps[i];
+
+        if (!oldStep || !newStep) continue;
+
+        if (oldStep.offset !== newStep.offset) {
+          diffs.push({
+            action,
+            instrument: inst,
+            globalStep: i,
+            bar: Math.floor(i / 16) + 1,
+            localStep: (i % 16) + 1,
+            beforeOffset: oldStep.offset,
+            afterOffset: newStep.offset,
+            beforeActive: oldStep.active,
+            afterActive: newStep.active,
+            beforeVelocity: oldStep.velocity,
+            afterVelocity: newStep.velocity,
+          });
+        }
+
+        if (oldStep.active !== newStep.active || oldStep.velocity !== newStep.velocity) {
+          console.error(
+            `ERROR: Active or Velocity state was changed in timing handler! ` +
+            `Instrument: ${inst}, Step: ${i}. ` +
+            `Active: ${oldStep.active} -> ${newStep.active}, ` +
+            `Velocity: ${oldStep.velocity} -> ${newStep.velocity}`
+          );
+        }
+      }
+    });
+
+    console.log(`=== DEV TIMING DIFF: ${action} ===`);
+    if (diffs.length > 0) {
+      console.table(diffs);
+    } else {
+      console.log('No timing offsets were changed.');
+    }
+  };
+
+  const handleApplySwing = (swingTicks?: number) => {
+    if (typeof swingTicks === 'number') {
+      const labels: Record<number, string> = { 4: 'Light Swing', 7: 'Medium Swing', 10: 'Heavy Swing' };
+      const label = labels[swingTicks] || `Swing (${swingTicks} Ticks)`;
+      setAppliedTimingLabel(`Basic: ${label}`);
+      setGrid(prev => {
+        const nextGrid = applySwing(prev, patternLength, swingTicks);
+        logTimingDiff(`Apply Swing: ${label}`, prev, nextGrid);
+        return nextGrid;
+      });
+      showToast(`Swing(${swingTicks} ticks)을 적용했습니다.`, 'success');
+    } else {
+      setAppliedTimingLabel(`Basic: Swing (${swingAmount}%)`);
+      setGrid(prev => {
+        const nextGrid = swing(prev, swingAmount, bpm);
+        logTimingDiff('Apply Swing (Slider)', prev, nextGrid);
+        return nextGrid;
+      });
+      showToast(`Swing 강도(${swingAmount}%)를 비트에 적용했습니다.`, 'success');
+    }
+  };
+
+  const handleApplyHumanizeTiming = () => {
+    setAppliedTimingLabel('Basic: Humanize Timing');
+    setGrid(prev => {
+      const nextGrid = applyHumanizeTiming(prev, patternLength, 4, seed);
+      logTimingDiff('Apply Humanize Timing', prev, nextGrid);
+      return nextGrid;
+    });
+    showToast('Humanize Timing을 적용했습니다.', 'success');
+  };
+
+  const handleResetTiming = () => {
+    setAppliedTimingLabel('Standard (Clean)');
+    setGrid(prev => {
+      const nextGrid = resetOffsets(prev);
+      logTimingDiff('Reset Timing', prev, nextGrid);
+      return nextGrid;
+    });
+    showToast('모든 타이밍 오프셋을 초기화했습니다.', 'info');
+  };
+
+  const handleApplyLaidBackGroove = () => {
+    setAppliedTimingLabel('Basic: Laid-Back');
+    setGrid(prev => {
+      const nextGrid = applyLaidBackGroove(prev, patternLength);
+      logTimingDiff('Apply Laid-back Groove', prev, nextGrid);
+      return nextGrid;
+    });
+    showToast('Laid-back Groove를 적용했습니다.', 'success');
+  };
+
+  const handleApplyPushGroove = () => {
+    setAppliedTimingLabel('Basic: Push Groove');
+    setGrid(prev => {
+      const nextGrid = applyPushGroove(prev, patternLength);
+      logTimingDiff('Apply Push Groove', prev, nextGrid);
+      return nextGrid;
+    });
+    showToast('Push Groove를 적용했습니다.', 'success');
+  };
+
+  const handleApplyGroovePreset = (presetId: GroovePresetId) => {
+    const labels: Record<GroovePresetId, string> = {
+      'kpop-tight': 'K-pop Tight',
+      'kpop-bounce': 'K-pop Bounce',
+      'jersey-bounce': 'Jersey Bounce',
+      'trap-loose': 'Trap Loose',
+      'funk-pocket': 'Funk Pocket',
+      'reggaeton-push': 'Reggaeton Push',
+      'ballad-human': 'Ballad Human'
+    };
+    const label = labels[presetId] || presetId;
+    setAppliedTimingLabel(`Groove: ${label}`);
+    setGrid(prev => {
+      const nextGrid = applyGroovePreset(prev, patternLength, presetId, seed);
+      logTimingDiff(`Apply Groove: ${label}`, prev, nextGrid);
+      return nextGrid;
+    });
+    showToast(`Groove Preset "${presetId}"을 적용했습니다.`, 'success');
   };
 
   const handleApplyDensity = () => {
@@ -544,6 +733,7 @@ export default function Home() {
             onPasteBar={handlePasteToCurrentBar}
             onDuplicateBar1={handleDuplicateBar1ToAll}
             onClearBar={handleClearCurrentBar}
+            appliedTimingLabel={appliedTimingLabel}
           />
 
           {/* Controls & Variations Panel */}
@@ -578,6 +768,12 @@ export default function Home() {
             densityFactor={densityFactor}
             onDensityFactorChange={setDensityFactor}
             onApplyDensity={handleApplyDensity}
+            onApplyBasicSwing={handleApplySwing}
+            onApplyHumanizeTiming={handleApplyHumanizeTiming}
+            onResetTiming={handleResetTiming}
+            onApplyGroovePreset={handleApplyGroovePreset}
+            onApplyLaidBackGroove={handleApplyLaidBackGroove}
+            onApplyPushGroove={handleApplyPushGroove}
           />
 
           {/* Informational Section (Korean instructions) */}

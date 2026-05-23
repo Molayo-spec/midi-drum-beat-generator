@@ -77,8 +77,8 @@ export const humanize = (grid: DrumGrid, seed: number): DrumGrid => {
         const velChange = rnd.nextInt(-12, 12);
         step.velocity = Math.max(40, Math.min(127, step.velocity + velChange));
 
-        // Shift offset by ±8 ms
-        step.offset = rnd.nextInt(-8, 8);
+        // Shift offset by ±4 MIDI ticks (bound within safety range)
+        step.offset = Math.max(-12, Math.min(12, rnd.nextInt(-4, 4)));
       }
     });
   });
@@ -565,24 +565,22 @@ export const randomize = (grid: DrumGrid, seed: number): DrumGrid => {
 };
 
 // 5. Swing: Delays even steps relative to BPM to create a triplet/shuffle feel
-export const swing = (grid: DrumGrid, swingAmount: number, bpm: number): DrumGrid => {
+export const swing = (grid: DrumGrid, swingAmount: number, _bpm: number): DrumGrid => {
   const output = cloneGrid(grid);
-
-  // Calculate 16th note step duration in milliseconds
-  // 1 beat = 60000 / BPM ms
-  // 16th note = 1 beat / 4 = 15000 / BPM ms
-  const stepDurationMs = 15000.0 / bpm;
+  if (_bpm) { /* noop */ }
 
   // Swing delays the even steps (0-indexed: 1, 3, 5, 7, 9, 11, 13, 15)
   // Max delay is 50% of the step duration (delays it halfway to the next step)
-  const delayMs = (swingAmount / 100.0) * stepDurationMs * 0.5;
+  // 50% delay corresponds to 16 ticks (half of 32 ticks).
+  const delayTicks = Math.round((swingAmount / 100.0) * 16);
+  const clampedDelay = Math.max(0, Math.min(12, delayTicks)); // Clamped to safe range
 
   (Object.keys(output) as InstrumentId[]).forEach(inst => {
     output[inst].forEach((step, idx) => {
       // Even steps are odd indices (1, 3, 5, etc.)
       if (idx % 2 === 1) {
         if (step.active) {
-          step.offset = delayMs;
+          step.offset = clampedDelay;
         }
       } else {
         // Reset offset of odd steps to 0 (swing is relative)

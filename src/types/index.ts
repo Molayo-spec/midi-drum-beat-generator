@@ -3,7 +3,7 @@ export type InstrumentId = 'kick' | 'snare' | 'closedHat' | 'openHat' | 'clap';
 export interface Step {
   active: boolean;
   velocity: number; // 0 to 127
-  offset: number;   // Timing offset in milliseconds
+  offset: number;   // Timing offset in MIDI ticks (-12 to +12)
 }
 
 export type DrumGrid = Record<InstrumentId, Step[]>;

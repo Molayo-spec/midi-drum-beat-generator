@@ -2,6 +2,7 @@ import MidiWriter from 'midi-writer-js';
 import { DrumGrid, INSTRUMENTS } from '@/types';
 import { parseMidiBytes } from './midiParser';
 import { clampVelocity } from './velocity';
+import { clampOffset } from './groove';
 
 /**
  * Converts a raw MIDI velocity (1~127) to midi-writer-js scale (1~100 percentage).
@@ -33,38 +34,78 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     conductorTrack.addEvent(new MidiWriter.TimeSignatureEvent({ numerator: 4, denominator: 4 }));
     tracks.push(conductorTrack);
 
-    // 2. Create individual MIDI Tracks for each drum instrument
-    INSTRUMENTS.forEach((inst) => {
-      const track = new MidiWriter.Track();
-      track.addEvent(new MidiWriter.TrackNameEvent({ text: inst.name }));
+    // 2. Create single MIDI Track for drum instruments to avoid negative/unordered delta time issues
+    const drumTrack = new MidiWriter.Track();
+    drumTrack.addEvent(new MidiWriter.TrackNameEvent({ text: 'Drums' }));
+    tracks.push(drumTrack);
 
+    // Collect all active steps
+    interface ActiveNoteEvent {
+      instrument: string;
+      noteNumber: number;
+      stepIndex: number;
+      velocity: number;
+      offset: number;
+      baseTick: number;
+      scheduledTick: number;
+      originalInstrumentOrder: number;
+    }
+
+    const activeNotes: ActiveNoteEvent[] = [];
+
+    INSTRUMENTS.forEach((inst, instIdx) => {
       const steps = grid[inst.id];
       if (!steps) return;
-
-      const accumulatedWait: string[] = [];
-
-      steps.forEach((step) => {
+      steps.forEach((step, stepIndex) => {
         if (step.active) {
-          // Add note event with target GM drum pitch, fixed channel 10, and accumulated wait duration
-          track.addEvent(
-            new MidiWriter.NoteEvent({
-              pitch: [inst.note], // GM drum note (e.g. Kick = 36)
-              duration: '16',      // 16th note step duration
-              channel: 10,         // General MIDI Percussion channel
-              velocity: toMidiWriterVelocity(step.velocity), // Use scaled velocity for midi-writer-js
-              wait: [...accumulatedWait], // Apply accumulated rests
-            })
-          );
-          // Reset the accumulated rests after writing a note
-          accumulatedWait.length = 0;
-        } else {
-          // Accumulate 16th note silence for inactive steps
-          accumulatedWait.push('16');
+          const offset = clampOffset(step.offset);
+          const baseTick = stepIndex * 32;
+          const rawTick = baseTick + offset;
+          const scheduledTick = Math.max(0, rawTick);
+
+          activeNotes.push({
+            instrument: inst.name,
+            noteNumber: inst.note,
+            stepIndex,
+            velocity: step.velocity,
+            offset,
+            baseTick,
+            scheduledTick,
+            originalInstrumentOrder: instIdx
+          });
         }
       });
+    });
 
-      // According to user requirements, we DO NOT fill final rests with pitch:[]
-      tracks.push(track);
+    // Sort: scheduledTick asc, stepIndex asc, originalInstrumentOrder asc
+    activeNotes.sort((a, b) => {
+      if (a.scheduledTick !== b.scheduledTick) {
+        return a.scheduledTick - b.scheduledTick;
+      }
+      if (a.stepIndex !== b.stepIndex) {
+        return a.stepIndex - b.stepIndex;
+      }
+      return a.originalInstrumentOrder - b.originalInstrumentOrder;
+    });
+
+    // Write events to drumTrack using waitTicks
+    let lastTick = 0;
+    activeNotes.forEach(event => {
+      let waitTicks = event.scheduledTick - lastTick;
+      if (waitTicks < 0) {
+        console.warn(`Warning: Negative wait ticks detected (${waitTicks}) at step ${event.stepIndex}. Clamping to 0.`);
+        waitTicks = 0;
+      }
+      drumTrack.addEvent(
+        new MidiWriter.NoteEvent({
+          pitch: [event.noteNumber],
+          duration: 'T0', // 0-ticks duration to prevent overlapping note pointer drift
+          channel: 10,
+          velocity: toMidiWriterVelocity(event.velocity),
+          wait: 'T' + waitTicks
+        })
+      );
+      lastTick = event.scheduledTick;
     });
 
     // 3. Build MIDI binary data
@@ -80,6 +121,8 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         userStep: number;
         bar: number;
         localStep: number;
+        offset: number;
+        expectedTickBefore: number;
         expectedTick: number;
         velocity: number;
       }
@@ -92,9 +135,9 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
           if (step.active) {
             const bar = Math.floor(globalIdx / 16) + 1;
             const localStep = (globalIdx % 16) + 1;
-            // midi-writer-js default ticksPerBeat (PPQ) is 128
-            // One 16th note step = 128 / 4 = 32 ticks
-            const expectedTick = globalIdx * 32;
+            const offset = clampOffset(step.offset);
+            const expectedTickBefore = globalIdx * 32;
+            const expectedTickWith = Math.max(0, expectedTickBefore + offset);
             expectedEvents.push({
               instrument: inst.name,
               midiNote: inst.note,
@@ -102,7 +145,9 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
               userStep: globalIdx + 1,
               bar,
               localStep,
-              expectedTick,
+              offset,
+              expectedTickBefore,
+              expectedTick: expectedTickWith,
               velocity: clampVelocity(step.velocity),
             });
           }
@@ -116,7 +161,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
       let actualEventCount = 0;
 
       interface MismatchItem {
-        type: 'MISSING_EVENT' | 'STEP_MISMATCH' | 'VELOCITY_MISMATCH' | 'EXTRA_EVENT';
+        type: 'MISSING_EVENT' | 'TICK_MISMATCH' | 'VELOCITY_MISMATCH' | 'NOTE_MISMATCH' | 'EXTRA_EVENT';
         instrument: string;
         midiNote: number;
         globalStep: number | string;
@@ -133,7 +178,9 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         'User Step (1-based)': number;
         Bar: number;
         'Local Step': number;
-        'Expected Tick (PPQ=128)': number;
+        Offset: number;
+        'Expected Tick Before Offset': number;
+        'Expected Tick With Offset': number;
         'Actual Tick (Parsed)': number | string;
         'Intended Velocity (1-127)': number;
         'Writer Velocity (1-100)': number;
@@ -146,47 +193,24 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         const parsed = parseMidiBytes(midiBytes);
         actualEventCount = parsed.events.length;
 
-        // Group parsed actual events by instrument/note and globalStep for match lookup
-        const findActualEvent = (note: number, expectedTick: number) => {
-          return parsed.events.find(
-            (e) => e.noteNumber === note && Math.abs(e.absoluteTick - expectedTick) < 2
-          );
-        };
+        const remainingActualEvents = [...parsed.events];
 
         expectedEvents.forEach((exp) => {
-          const act = findActualEvent(exp.midiNote, exp.expectedTick);
-          const matched = !!act;
+          let matchIdx = remainingActualEvents.findIndex(
+            (act) => act.noteNumber === exp.midiNote && act.absoluteTick === exp.expectedTick
+          );
+
+          let matchedEvent = null;
+          let status: 'MATCH' | 'FAIL' = 'FAIL';
           let isVelMatched = false;
-          let isStepMatched = false;
 
-          if (!matched) {
-            validationPassed = false;
-            mismatches.push({
-              type: 'MISSING_EVENT',
-              instrument: exp.instrument,
-              midiNote: exp.midiNote,
-              globalStep: exp.globalStep,
-              expectedTick: exp.expectedTick,
-              actualTick: 'N/A',
-            });
-          } else {
-            // Double check step calculation
-            isStepMatched = act.globalStep === exp.globalStep;
-            if (!isStepMatched) {
-              validationPassed = false;
-              mismatches.push({
-                type: 'STEP_MISMATCH',
-                instrument: exp.instrument,
-                midiNote: exp.midiNote,
-                globalStep: `Expected ${exp.globalStep}, Got ${act.globalStep}`,
-                expectedTick: exp.expectedTick,
-                actualTick: act.absoluteTick,
-              });
-            }
+          if (matchIdx !== -1) {
+            matchedEvent = remainingActualEvents.splice(matchIdx, 1)[0];
+            isVelMatched = Math.abs(matchedEvent.velocity - exp.velocity) <= 1;
 
-            // Verify velocity matches (with +/-1 tolerance)
-            isVelMatched = Math.abs(act.velocity - exp.velocity) <= 1;
-            if (!isVelMatched) {
+            if (isVelMatched) {
+              status = 'MATCH';
+            } else {
               validationPassed = false;
               mismatches.push({
                 type: 'VELOCITY_MISMATCH',
@@ -194,13 +218,54 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
                 midiNote: exp.midiNote,
                 globalStep: exp.globalStep,
                 expectedTick: exp.expectedTick,
-                actualTick: act.absoluteTick,
-                detail: `Intended: ${exp.velocity}, Writer: ${toMidiWriterVelocity(exp.velocity)}, Actual Parsed: ${act.velocity}`,
+                actualTick: matchedEvent.absoluteTick,
+                detail: `Intended: ${exp.velocity}, Writer: ${toMidiWriterVelocity(exp.velocity)}, Actual Parsed: ${matchedEvent.velocity}`,
+              });
+            }
+          } else {
+            // Heuristic match for TICK_MISMATCH: same pitch and closest step index
+            matchIdx = remainingActualEvents.findIndex(
+              (act) => act.noteNumber === exp.midiNote && act.globalStep === exp.globalStep
+            );
+
+            if (matchIdx !== -1) {
+              matchedEvent = remainingActualEvents.splice(matchIdx, 1)[0];
+              validationPassed = false;
+              isVelMatched = Math.abs(matchedEvent.velocity - exp.velocity) <= 1;
+              mismatches.push({
+                type: 'TICK_MISMATCH',
+                instrument: exp.instrument,
+                midiNote: exp.midiNote,
+                globalStep: exp.globalStep,
+                expectedTick: exp.expectedTick,
+                actualTick: matchedEvent.absoluteTick,
+                detail: `Expected: ${exp.expectedTick}, Got: ${matchedEvent.absoluteTick}`,
+              });
+
+              if (!isVelMatched) {
+                mismatches.push({
+                  type: 'VELOCITY_MISMATCH',
+                  instrument: exp.instrument,
+                  midiNote: exp.midiNote,
+                  globalStep: exp.globalStep,
+                  expectedTick: exp.expectedTick,
+                  actualTick: matchedEvent.absoluteTick,
+                  detail: `Intended: ${exp.velocity}, Writer: ${toMidiWriterVelocity(exp.velocity)}, Actual Parsed: ${matchedEvent.velocity}`,
+                });
+              }
+            } else {
+              // Missing Event
+              validationPassed = false;
+              mismatches.push({
+                type: 'MISSING_EVENT',
+                instrument: exp.instrument,
+                midiNote: exp.midiNote,
+                globalStep: exp.globalStep,
+                expectedTick: exp.expectedTick,
+                actualTick: 'MISSING',
               });
             }
           }
-
-          const isMatch = matched && isStepMatched && isVelMatched;
 
           // Build log table row
           debugInfoRows.push({
@@ -210,32 +275,29 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
             'User Step (1-based)': exp.userStep,
             Bar: exp.bar,
             'Local Step': exp.localStep,
-            'Expected Tick (PPQ=128)': exp.expectedTick,
-            'Actual Tick (Parsed)': matched ? act!.absoluteTick : 'MISSING',
+            Offset: exp.offset,
+            'Expected Tick Before Offset': exp.expectedTickBefore,
+            'Expected Tick With Offset': exp.expectedTick,
+            'Actual Tick (Parsed)': matchedEvent ? matchedEvent.absoluteTick : 'MISSING',
             'Intended Velocity (1-127)': exp.velocity,
             'Writer Velocity (1-100)': toMidiWriterVelocity(exp.velocity),
-            'Actual Parsed Velocity (1-127)': matched ? act!.velocity : 'N/A',
-            Status: isMatch ? 'MATCH' : 'FAIL',
+            'Actual Parsed Velocity (1-127)': matchedEvent ? matchedEvent.velocity : 'N/A',
+            Status: status,
           });
         });
 
         // Check if there are any extra actual events that weren't expected
-        parsed.events.forEach((act) => {
-          const expMatch = expectedEvents.find(
-            (e) => e.midiNote === act.noteNumber && Math.abs(e.expectedTick - act.absoluteTick) < 2
-          );
-          if (!expMatch) {
-            validationPassed = false;
-            const instInfo = INSTRUMENTS.find((i) => i.note === act.noteNumber);
-            mismatches.push({
-              type: 'EXTRA_EVENT',
-              instrument: instInfo ? instInfo.name : 'Unknown',
-              midiNote: act.noteNumber,
-              globalStep: act.globalStep,
-              expectedTick: 'N/A',
-              actualTick: act.absoluteTick,
-            });
-          }
+        remainingActualEvents.forEach((act) => {
+          validationPassed = false;
+          const instInfo = INSTRUMENTS.find((i) => i.note === act.noteNumber);
+          mismatches.push({
+            type: 'EXTRA_EVENT',
+            instrument: instInfo ? instInfo.name : 'Unknown',
+            midiNote: act.noteNumber,
+            globalStep: act.globalStep,
+            expectedTick: 'N/A',
+            actualTick: act.absoluteTick,
+          });
         });
 
       } catch (parseError: unknown) {
@@ -284,6 +346,6 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     URL.revokeObjectURL(url);
   } catch (error) {
     console.error('MIDI export failed:', error);
-    throw error; // Re-throw to handle and show error toast in UI
+    throw error; // Re-throw to show error toast in UI
   }
 }
