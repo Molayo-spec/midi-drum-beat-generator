@@ -3,6 +3,17 @@ import { InstrumentId, DrumGrid as DrumGridType, INSTRUMENTS } from '@/types';
 import { Volume2, Copy, Clipboard, CopyPlus, Trash2, Clock } from 'lucide-react';
 import { Language, t } from '@/utils/i18n';
 
+const getInstrumentRgb = (id: InstrumentId): string => {
+  switch (id) {
+    case 'kick': return '99, 102, 241';
+    case 'snare': return '244, 63, 94';
+    case 'closedHat': return '245, 158, 11';
+    case 'openHat': return '16, 185, 129';
+    case 'clap': return '6, 182, 212';
+    default: return '255, 255, 255';
+  }
+};
+
 interface DrumGridProps {
   grid: DrumGridType;
   currentStep: number | null;
@@ -241,7 +252,7 @@ export default function DrumGrid({
                 >
                   {Array.from({ length: 16 }).map((_, idx) => {
                     const globalIdx = startIdx + idx;
-                    const step = grid[inst.id][globalIdx] || { active: false };
+                    const step = grid[inst.id][globalIdx] || { active: false, velocity: 100, offset: 0 };
                     const isActive = step.active;
                     const isCurrentStep = currentStep === globalIdx && isPlaying;
                     
@@ -249,8 +260,25 @@ export default function DrumGrid({
                     const beatIndex = Math.floor(globalIdx / 4);
                     const isEvenBeat = beatIndex % 2 === 0;
                     
-                    // Color customization per instrument
-                    const activeColorClass = inst.color;
+                    // Dynamic styling based on velocity and offset
+                    const velocity = step.velocity ?? 100;
+                    const normalized = Math.max(0, Math.min(1, velocity / 127));
+                    const alpha = 0.45 + normalized * 0.55;
+                    const rgb = getInstrumentRgb(inst.id);
+                    const hasOffset = (step.offset ?? 0) !== 0;
+
+                    const buttonStyle: React.CSSProperties = { touchAction: 'none' };
+                    if (isActive) {
+                      buttonStyle.backgroundColor = `rgba(${rgb}, ${alpha})`;
+                      buttonStyle.boxShadow = `0 4px 14px -1px rgba(${rgb}, ${normalized * 0.5})`;
+                    }
+
+                    // Localized tooltip text
+                    const localizedInstName = t(inst.id, lang);
+                    const offsetSign = (step.offset ?? 0) > 0 ? `+${step.offset}` : `${step.offset ?? 0}`;
+                    const tooltipText = lang === 'ko'
+                      ? `${localizedInstName} ${globalIdx + 1}${t('step', lang)} | ${t('velocity', lang)}: ${velocity} | ${t('offset', lang)}: ${offsetSign}${t('ticks', lang)}`
+                      : `${localizedInstName} ${t('step', lang)} ${globalIdx + 1} | ${t('velocity', lang)}: ${velocity} | ${t('offset', lang)}: ${offsetSign} ${t('ticks', lang)}`;
                     
                     return (
                       <button
@@ -259,12 +287,13 @@ export default function DrumGrid({
                         onMouseEnter={() => handleStepMouseEnter(inst.id, globalIdx, isActive)}
                         className={`relative w-9 h-9 flex-shrink-0 rounded-md md:rounded-lg border box-border transition-colors duration-150 ${
                           isActive
-                            ? `${activeColorClass} border-transparent shadow-lg text-white`
+                            ? 'border-transparent text-white'
                             : isEvenBeat
                               ? 'bg-slate-800/30 border-slate-700/50 hover:bg-slate-800/60'
                               : 'bg-slate-800/10 border-slate-700/30 hover:bg-slate-800/40'
                         }`}
-                        style={{ touchAction: 'none' }} // Prevents mobile touch scrolling interference during drag
+                        style={buttonStyle} // Prevents mobile touch scrolling interference during drag
+                        title={tooltipText}
                         aria-label={`Toggle ${inst.name} step ${globalIdx + 1}`}
                       >
                         {/* Dot light indicator */}
@@ -277,6 +306,21 @@ export default function DrumGrid({
                                 : 'bg-transparent'
                           }`}
                         />
+                        {/* Velocity Mini-Bar */}
+                        {isActive && (
+                          <div className="absolute bottom-1 left-1.5 right-1.5 h-0.5 bg-white/10 rounded-full overflow-hidden pointer-events-none">
+                            <div
+                              className="h-full bg-white/70 rounded-full"
+                              style={{ width: `${25 + normalized * 75}%` }}
+                            />
+                          </div>
+                        )}
+
+                        {/* Offset Indicator Dot */}
+                        {isActive && hasOffset && (
+                          <span className="absolute top-1 right-1 w-1 h-1 rounded-full bg-amber-400 opacity-80 pointer-events-none" />
+                        )}
+
                         {/* Current Step Highlight Overlay */}
                         {isCurrentStep && (
                           <div className="absolute inset-0 rounded-md md:rounded-lg pointer-events-none ring-2 ring-white ring-offset-1 ring-offset-slate-900 z-10" />

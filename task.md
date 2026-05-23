@@ -1,17 +1,15 @@
-# Task List - Usability Improvement
+# Task List - DrumGrid Velocity Visual Feedback
 
-- [x] Usability Improvement Implementation
-  - [x] Implement multi-language helper (`src/utils/i18n.ts`)
-  - [x] Map translations and bind KO/EN toggle buttons in `src/app/page.tsx`
-  - [x] Pass language support to `StickyCompactGrid` (`src/components/StickyCompactGrid.tsx`)
-  - [x] Pass language support to `ControlPanel` (`src/components/ControlPanel.tsx`)
-  - [x] Pass language support to `DrumGrid` (`src/components/DrumGrid.tsx`)
-  - [x] Pass language support to `BeatBuilderWorkflow` (`src/components/BeatBuilderWorkflow.tsx`)
-  - [x] Build collapsible Workflow Guide inside app layout (`src/app/page.tsx`)
-  - [x] Clean up buttons, tooltips and descriptive labels for Save, Load, and Export MIDI
+- [x] Implementation
+  - [x] Add translation keys for instruments and tooltip details to `src/utils/i18n.ts`
+  - [x] Modify active cell styling in `src/components/DrumGrid.tsx` (background opacity & glow mapping)
+  - [x] Add native hover title tooltip to cells in `src/components/DrumGrid.tsx`
+  - [x] Add bottom velocity mini-bar to active cells in `src/components/DrumGrid.tsx`
+  - [x] Add top-right offset indicator dot to active cells in `src/components/DrumGrid.tsx`
 - [x] Verification and Validation
-  - [x] Run `npm run lint`
-  - [x] Run `npm run build`
-  - [x] Run `git diff --check`
-  - [x] Confirm MIDI Export validation PASS
-- [x] Write Walkthrough and final report
+  - [x] Run `npm run lint` and verify 0 issues
+  - [x] Run `npm run build` and verify successful production build
+  - [x] Check for spaces/syntax errors with `git diff --check`
+  - [x] Verify MIDI Export validation still passes
+  - [x] Check presets (EDM, Funk, Ballad) and confirm visuals/tooltips are correct
+- [x] Final Walkthrough & Reporting

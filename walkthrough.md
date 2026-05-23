@@ -1,53 +1,43 @@
-# Walkthrough - Usability Improvement
+# Walkthrough - DrumGrid Velocity Visual Feedback
 
-This walkthrough documents the changes introduced during the Usability Improvement phase, adding a comprehensive translation system, layout fixes, collapsible guides, and clear distinction between browser checkpoints and external MIDI file downloads.
+This walkthrough documents the implementation of the visual feedback features for note velocity and timing offsets inside the main `DrumGrid`.
 
 ## Changes Made
 
-### 1. Translation System & Localization Dictionary
-#### [NEW] [i18n.ts](file:///e:/Atestapp/src/utils/i18n.ts)
-Created a dictionary containing full Korean (KO) and English (EN) translation strings for all user interface controls, guides, buttons, tooltips, and informational blocks.
-- Implemented a utility function `t(key, lang)` to translate keys dynamically with a fallback to Korean.
-- Supports hydration safety on client mount by using client-side `useEffect` to retrieve language preferences from `localStorage`.
+### 1. Translation System Additions
+#### [MODIFY] [i18n.ts](file:///e:/Atestapp/src/utils/i18n.ts)
+- Added new translations for both Korean and English dictionary mappings:
+  - `velocity` (벨로시티 / Velocity)
+  - `offset` (오프셋 / Offset)
+  - `ticks` (틱 / ticks)
+  - `step` (스텝 / Step)
+  - `kick` (킥 / Kick)
+  - `snare` (스네어 / Snare)
+  - `closedHat` (클로즈 하이햇 / Closed Hat)
+  - `openHat` (오픈 하이햇 / Open Hat)
+  - `clap` (클랩 / Clap)
 
-### 2. Multi-language Support across Components
-#### [MODIFY] [page.tsx](file:///e:/Atestapp/src/app/page.tsx)
-- Added KO/EN language toggles in the header, writing choices to `localStorage` under `midi_drum_language`.
-- Bound all UI headings, labels, buttons, dynamic logs, confirm prompts, and toast alerts to `t(key, lang)`.
-- Passed the `lang` prop down to all child components.
-#### [MODIFY] [StickyCompactGrid.tsx](file:///e:/Atestapp/src/components/StickyCompactGrid.tsx)
-- Localized play/stop tooltips, Save/Load action labels, and Bar paging indicators using `t(key, lang)`.
+### 2. Main DrumGrid Enhancements
 #### [MODIFY] [DrumGrid.tsx](file:///e:/Atestapp/src/components/DrumGrid.tsx)
-- Localized action buttons (Copy Bar, Paste Bar, Duplicate Bar 1, Clear Bar), section titles, and status notes (Groove/Timing details).
-#### [MODIFY] [ControlPanel.tsx](file:///e:/Atestapp/src/components/ControlPanel.tsx)
-- Localized control labels, presets, swing/density sliders, timing presets, and button tooltips.
-#### [MODIFY] [BeatBuilderWorkflow.tsx](file:///e:/Atestapp/src/components/BeatBuilderWorkflow.tsx)
-- Fully localized all wizard steps (Step 1-5 titles, descriptions, and dynamic statuses).
-
-### 3. Collapsible Workflow Guide
-#### [MODIFY] [page.tsx](file:///e:/Atestapp/src/app/page.tsx)
-- Converted the raw workflow list into a collapsible dashboard card with a smooth toggle trigger showing/hiding step-by-step instructions.
-- Saved expanded/collapsed state locally and translated guide details for both Korean and English views.
-
-### 4. Reorganized Checkpoints & MIDI Download UX
-#### [MODIFY] [ControlPanel.tsx](file:///e:/Atestapp/src/components/ControlPanel.tsx)
-- Renamed pattern buttons and added localized helper captions next to controls:
-  - **Save Pattern**: Saved as checkpoint inside browser (`localStorage`).
-  - **Load Pattern**: Restores pattern checkpoint from browser storage.
-  - **Export MIDI**: Downloads standard General MIDI file for DAWs.
-- Added a visual summary card explaining the operational differences between browser-saved local checkpoints (💾) and external DAW MIDI file downloads (🎹).
-- Removed all occurrences of the term "Import" in the user interface (renamed to "load" or "use") to prevent confusion with "Export".
+- **Dynamic Background Color Alpha & Glow Shadow**:
+  - Implemented `getInstrumentRgb` to retrieve color values for each instrument type.
+  - Dynamically scaled active cell opacity using the background color's alpha channel based on the formula `0.45 + (velocity / 127) * 0.55`. This ensures the text, dot, ring, and bar inside the active cell remain fully sharp.
+  - Scaled the glow shadow intensity matching the instrument theme: `boxShadow: 0 4px 14px -1px rgba(RGB, normalized_velocity * 0.5)`.
+- **Hover Title Tooltips**:
+  - Bound the native `title` attribute to each grid cell button to show localized information:
+    - KO: `스네어 49스텝 | 벨로시티: 125 | 오프셋: +4틱`
+    - EN: `Snare Step 49 | Velocity: 125 | Offset: +4 ticks`
+- **Subtle Velocity Mini-Bar**:
+  - Appended an absolute-positioned horizontal bar inside active cells (`bg-white/70` over a track of `bg-white/10`) with its width mapped to velocity (scaling from 25% to 100%).
+- **Offset Dot Indicator**:
+  - Displayed a small `w-1 h-1` dot indicator at the top-right corner of active cells (`bg-amber-400 opacity-80`) only when timing offset `offset !== 0`.
 
 ---
 
 ## Verification Results
 
 ### Build & Code Health
-- **Lint Validation**: `npm run lint` passes with 0 errors.
-- **Production Build**: `npm run build` completes successfully with Turbopack.
-- **Style Check**: `git diff --check` passes with no trailing whitespaces.
-- **MIDI Export Validation**: Automated and manual testing verified that reverse-parsed events yield `PASS` (100% matched ticks, pitch, and velocities).
-- **Language Toggle Verification**:
-  - Toggling `EN` updates all labels to English instantly and persists on refresh.
-  - Toggling `KO` updates all labels to Korean instantly and persists on refresh.
-- **Layout Safety**: Verified `StickyCompactGrid` height remains compact and preserves exact controls across layout updates.
+- **Lint Validation**: `npm run lint` passes with 0 warnings or errors.
+- **Production Build**: `npm run build` compiles successfully.
+- **Git Format Validation**: `git diff --check` passes with no trailing whitespaces or formatting warnings.
+- **MIDI Export Validation**: Confirmed that MIDI structure, notes, and velocities export properly and the reverse analysis checks still PASS.

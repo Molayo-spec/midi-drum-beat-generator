@@ -200,7 +200,18 @@ export const TRANSLATIONS = {
     loadSaveNote: '※ 브라우저에 임시 저장된 패턴 체크포인트 상태를 복원합니다.',
 
     showGuide: '[ 펼치기 ]',
-    hideGuide: '[ 접기 ]'
+    hideGuide: '[ 접기 ]',
+
+    // Velocity Visual Feedback tooltips
+    velocity: '벨로시티',
+    offset: '오프셋',
+    ticks: '틱',
+    step: '스텝',
+    kick: '킥',
+    snare: '스네어',
+    closedHat: '클로즈 하이햇',
+    openHat: '오픈 하이햇',
+    clap: '클랩'
   },
   en: {
     appVersion: 'Next.js Drum Machine v1.0 (MVP)',
@@ -401,7 +412,18 @@ export const TRANSLATIONS = {
     loadSaveNote: '※ Restores the pattern checkpoint saved in this browser.',
 
     showGuide: '[ Show ]',
-    hideGuide: '[ Hide ]'
+    hideGuide: '[ Hide ]',
+
+    // Velocity Visual Feedback tooltips
+    velocity: 'Velocity',
+    offset: 'Offset',
+    ticks: 'ticks',
+    step: 'Step',
+    kick: 'Kick',
+    snare: 'Snare',
+    closedHat: 'Closed Hat',
+    openHat: 'Open Hat',
+    clap: 'Clap'
   }
 };
 
