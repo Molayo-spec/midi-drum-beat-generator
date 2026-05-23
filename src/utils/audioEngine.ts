@@ -1,4 +1,5 @@
 import { InstrumentId, DrumGrid, INSTRUMENTS } from '@/types';
+import { DrumPreviewEngine } from './drumPreviewEngine';
 
 // Interface for instrument sound generator, allowing extension to sample-based playback later
 export interface ISynthesizer {
@@ -181,9 +182,12 @@ export class SynthSynthesizer implements ISynthesizer {
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private synthesizer: ISynthesizer;
+  private drumEngine: DrumPreviewEngine | null = null;
   private isPlaying = false;
   private bpm = 120;
   private grid: DrumGrid | null = null;
+  private masterVolume = 85;
+  private kit: 'clean' | 'punchy' = 'punchy';
   
   // Scheduler variables
   private nextNoteTime = 0.0;
@@ -207,10 +211,30 @@ export class AudioEngine {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+    if (!this.drumEngine && this.ctx) {
+      this.drumEngine = new DrumPreviewEngine(this.ctx, {
+        masterVolume: this.masterVolume,
+        kit: this.kit
+      });
+    }
   }
 
   getAudioContext(): AudioContext | null {
     return this.ctx;
+  }
+
+  setVolume(value: number): void {
+    this.masterVolume = value;
+    if (this.drumEngine) {
+      this.drumEngine.setMasterVolume(value);
+    }
+  }
+
+  setKit(kit: 'clean' | 'punchy'): void {
+    this.kit = kit;
+    if (this.drumEngine) {
+      this.drumEngine.setKit(kit);
+    }
   }
 
   start(
@@ -252,10 +276,10 @@ export class AudioEngine {
 
   audition(instrument: InstrumentId): void {
     this.initAudioContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.drumEngine) return;
     
     // Play sound immediately at current time
-    this.synthesizer.trigger(instrument, this.ctx, this.ctx.currentTime, 100);
+    this.drumEngine.playInstrument(instrument, this.ctx.currentTime, 100);
   }
 
   private scheduler(): void {
@@ -284,7 +308,7 @@ export class AudioEngine {
   }
 
   private schedulePlay(stepIndex: number, time: number): void {
-    if (!this.ctx || !this.grid) return;
+    if (!this.ctx || !this.grid || !this.drumEngine) return;
 
     // Loop through each instrument track
     INSTRUMENTS.forEach(inst => {
@@ -293,8 +317,16 @@ export class AudioEngine {
         // Calculate offset in seconds (1 step = 32 ticks)
         const stepDuration = 60.0 / this.bpm / 4.0;
         const offsetSeconds = (step.offset / 32.0) * stepDuration;
-        const stepTime = time + offsetSeconds;
-        this.synthesizer.trigger(inst.id, this.ctx!, stepTime, step.velocity);
+
+        // Clamp scheduled time to prevent triggering events in the past relative to current audio clock
+        const targetTime = time + offsetSeconds;
+        const clampedTime = Math.max(targetTime, this.ctx!.currentTime + 0.005);
+
+        if (step.offset !== 0 && process.env.NODE_ENV === 'development') {
+          console.log(`[Preview Timing Log] Inst: ${inst.id} | Step: ${stepIndex} | Offset Ticks: ${step.offset} | Offset Secs: ${offsetSeconds.toFixed(4)}s | Target Time: ${targetTime.toFixed(3)}s | Clamped: ${clampedTime.toFixed(3)}s`);
+        }
+
+        this.drumEngine!.playInstrument(inst.id, clampedTime, step.velocity);
       }
     });
   }

@@ -81,7 +81,53 @@ export default function Home() {
   const [lastAutoSaveTime, setLastAutoSaveTime] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
 
+  // Audio Preview State
+  const [previewVolume, setPreviewVolume] = useState(85);
+  const [previewKit, setPreviewKit] = useState<'clean' | 'punchy'>('punchy');
+
   const audioEngineRef = useRef<AudioEngine | null>(null);
+
+  // Load saved volume and kit on mount
+  useEffect(() => {
+    if (mounted) {
+      const savedVolume = localStorage.getItem('midi_drum_preview_volume');
+      const savedKit = localStorage.getItem('midi_drum_preview_kit');
+
+      if (savedVolume !== null) {
+        const vol = parseInt(savedVolume, 10);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPreviewVolume(vol);
+        if (audioEngineRef.current) {
+          audioEngineRef.current.setVolume(vol);
+        }
+      }
+      if (savedKit === 'clean' || savedKit === 'punchy') {
+        setPreviewKit(savedKit);
+        if (audioEngineRef.current) {
+          audioEngineRef.current.setKit(savedKit);
+        }
+      }
+    }
+  }, [mounted]);
+
+  // Sync state changes with AudioEngine
+  useEffect(() => {
+    if (audioEngineRef.current) {
+      audioEngineRef.current.setVolume(previewVolume);
+      audioEngineRef.current.setKit(previewKit);
+    }
+  }, [previewVolume, previewKit]);
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = parseInt(e.target.value, 10);
+    setPreviewVolume(val);
+    localStorage.setItem('midi_drum_preview_volume', val.toString());
+  };
+
+  const handleKitChange = (kit: 'clean' | 'punchy') => {
+    setPreviewKit(kit);
+    localStorage.setItem('midi_drum_preview_kit', kit);
+  };
 
   // Toast trigger helper
   const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
@@ -811,10 +857,44 @@ export default function Home() {
             </p>
           </div>
           
-          {/* Audio State Badge */}
-          <div className="flex items-center justify-center md:justify-end gap-2 text-xs font-medium text-slate-400 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl backdrop-blur-md">
-            <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
-            <span>Audio Context: {mounted ? 'Active' : 'Offline'}</span>
+          {/* Audio State & Preview Settings Badge */}
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-xs font-medium text-slate-400 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl backdrop-blur-md animate-fade-in">
+            {/* Kit Selection */}
+            <div className="flex items-center gap-1.5 border-r border-slate-800 pr-3">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kit</span>
+              <button
+                onClick={() => handleKitChange('punchy')}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${previewKit === 'punchy' ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
+              >
+                PUNCHY
+              </button>
+              <button
+                onClick={() => handleKitChange('clean')}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${previewKit === 'clean' ? 'bg-slate-700 text-slate-100' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
+              >
+                CLEAN
+              </button>
+            </div>
+
+            {/* Preview Master Volume */}
+            <div className="flex items-center gap-2 border-r border-slate-800 pr-3">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Vol</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={previewVolume}
+                onChange={handleVolumeChange}
+                className="w-16 md:w-20 h-1 rounded-lg bg-slate-800 appearance-none cursor-pointer accent-indigo-500"
+              />
+              <span className="w-8 text-[10px] text-slate-400 text-right">{previewVolume}%</span>
+            </div>
+
+            {/* Audio Context Status */}
+            <div className="flex items-center gap-2">
+              <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
+              <span>Audio Context: {mounted ? 'Active' : 'Offline'}</span>
+            </div>
           </div>
         </div>
 
