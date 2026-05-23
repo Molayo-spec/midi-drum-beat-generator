@@ -1,8 +1,7 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
 import { InstrumentId, DrumGrid as DrumGridType, INSTRUMENTS } from '@/types';
 import { Volume2, Copy, Clipboard, CopyPlus, Trash2, Clock } from 'lucide-react';
+import { Language, t } from '@/utils/i18n';
 
 interface DrumGridProps {
   grid: DrumGridType;
@@ -18,6 +17,7 @@ interface DrumGridProps {
   onDuplicateBar1: () => void;
   onClearBar: () => void;
   appliedTimingLabel: string;
+  lang: Language;
 }
 
 export default function DrumGrid({
@@ -33,7 +33,8 @@ export default function DrumGrid({
   onPasteBar,
   onDuplicateBar1,
   onClearBar,
-  appliedTimingLabel
+  appliedTimingLabel,
+  lang
 }: DrumGridProps) {
   const [isMouseDown, setIsMouseDown] = useState(false);
   const [dragMode, setDragMode] = useState<boolean | null>(null);
@@ -89,7 +90,7 @@ export default function DrumGrid({
                           : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                       }`}
                     >
-                      Bar {barIdx + 1} <span className="opacity-60 font-medium">({startStep}-{endStep})</span>
+                      {t('barLabel', lang)} {barIdx + 1} <span className="opacity-60 font-medium">({startStep}-{endStep})</span>
                     </button>
                   );
                 })}
@@ -103,7 +104,7 @@ export default function DrumGrid({
                   title="Copy current bar pattern"
                 >
                   <Copy size={13} />
-                  <span>Copy Bar</span>
+                  <span>{t('copyBar', lang)}</span>
                 </button>
 
                 <button
@@ -117,7 +118,7 @@ export default function DrumGrid({
                   title="Paste copied pattern to current bar"
                 >
                   <Clipboard size={13} />
-                  <span>Paste Bar</span>
+                  <span>{t('pasteBar', lang)}</span>
                 </button>
 
                 <button
@@ -126,7 +127,7 @@ export default function DrumGrid({
                   title="Duplicate Bar 1 to all other bars"
                 >
                   <CopyPlus size={13} />
-                  <span>Duplicate Bar 1</span>
+                  <span>{t('duplicateBar1', lang)}</span>
                 </button>
 
                 <div className="w-px h-4 bg-slate-800 mx-0.5" />
@@ -137,13 +138,13 @@ export default function DrumGrid({
                   title="Clear current bar steps (No confirm)"
                 >
                   <Trash2 size={13} />
-                  <span>Clear Bar</span>
+                  <span>{t('clearBar', lang)}</span>
                 </button>
               </div>
             </>
           ) : (
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-1.5">
-              Sequencer Grid
+              {t('sequencerTitle', lang)}
             </div>
           )}
         </div>
@@ -152,11 +153,11 @@ export default function DrumGrid({
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 bg-slate-950/60 border border-slate-800/80 px-3 py-1.5 rounded-xl">
             <Clock size={12} className="text-indigo-400" />
-            <span>Groove/Timing:</span>
+            <span>{t('grooveTiming', lang)}</span>
             <span className="text-indigo-300 font-bold">{appliedTimingLabel}</span>
           </div>
           <span className="text-xs font-medium text-slate-500 bg-slate-900/40 border border-slate-800/40 px-2.5 py-1.5 rounded-xl">
-            Viewing steps {startIdx + 1} - {startIdx + 16} of {patternLength}
+            {t('viewingSteps', lang)}{startIdx + 1} - {startIdx + 16}{t('ofSteps', lang)}{patternLength}
           </span>
         </div>
       </div>
@@ -175,7 +176,7 @@ export default function DrumGrid({
           <div className="flex items-center h-10 md:h-12 gap-2">
             {/* Left spacing to align with instrument labels */}
             <div className="w-28 flex-shrink-0 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Instruments
+              {t('instruments', lang)}
             </div>
             
             {/* Step numbers (Fixed 16 Columns) */}
@@ -294,9 +295,9 @@ export default function DrumGrid({
       <div className="mt-4 flex items-center justify-between border-t border-slate-800/60 pt-3 text-[10px] md:text-xs text-slate-500">
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-sm bg-slate-800 border border-slate-700/50" />
-          <span>Beat groupings are shaded alternately</span>
+          <span>{t('beatGroupTip', lang)}</span>
         </div>
-        <p>💡 Tip: Click and drag across steps to toggle them quickly.</p>
+        <p>{t('clickDragTip', lang)}</p>
       </div>
     </div>
   );

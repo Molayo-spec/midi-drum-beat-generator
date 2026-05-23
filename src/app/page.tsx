@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { Language, t } from '@/utils/i18n';
 import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, Step } from '@/types';
 import { PRESETS, GENRE_PRESETS, buildPresetGrid } from '@/utils/presets';
 import { AudioEngine } from '@/utils/audioEngine';
@@ -85,13 +86,18 @@ export default function Home() {
   const [previewVolume, setPreviewVolume] = useState(85);
   const [previewKit, setPreviewKit] = useState<'clean' | 'punchy'>('punchy');
 
+  // Multi-language Translation State
+  const [lang, setLang] = useState<Language>('ko');
+  const [showWorkflow, setShowWorkflow] = useState(true);
+
   const audioEngineRef = useRef<AudioEngine | null>(null);
 
-  // Load saved volume and kit on mount
+  // Load saved settings (volume, kit, language) on mount
   useEffect(() => {
     if (mounted) {
       const savedVolume = localStorage.getItem('midi_drum_preview_volume');
       const savedKit = localStorage.getItem('midi_drum_preview_kit');
+      const savedLanguage = localStorage.getItem('midi_drum_language');
 
       if (savedVolume !== null) {
         const vol = parseInt(savedVolume, 10);
@@ -107,6 +113,9 @@ export default function Home() {
           audioEngineRef.current.setKit(savedKit);
         }
       }
+      if (savedLanguage === 'ko' || savedLanguage === 'en') {
+        setLang(savedLanguage);
+      }
     }
   }, [mounted]);
 
@@ -117,6 +126,11 @@ export default function Home() {
       audioEngineRef.current.setKit(previewKit);
     }
   }, [previewVolume, previewKit]);
+
+  const handleLanguageChange = (newLang: Language) => {
+    setLang(newLang);
+    localStorage.setItem('midi_drum_language', newLang);
+  };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseInt(e.target.value, 10);
@@ -232,7 +246,7 @@ export default function Home() {
   };
 
   const handleClear = () => {
-    if (window.confirm('정말로 시퀀서 그리드를 전체 초기화하시겠습니까?')) {
+    if (window.confirm(lang === 'ko' ? '정말로 시퀀서 그리드를 전체 초기화하시겠습니까?' : 'Are you sure you want to clear the entire sequencer grid?')) {
       setGrid(createEmptyGrid(patternLength));
       setSelectedPresetId('');
       setAppliedTimingLabel('Standard (Clean)');
@@ -244,7 +258,7 @@ export default function Home() {
         export: false,
       });
       setLastExportPassed(null);
-      showToast('그리드를 초기화했습니다.', 'info');
+      showToast(lang === 'ko' ? '그리드를 초기화했습니다.' : 'Sequencer grid cleared.', 'info');
     }
   };
 
@@ -253,7 +267,7 @@ export default function Home() {
     const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, appliedTimingLabel };
     localStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
     setHasSavedPattern(true);
-    showToast('비트 패턴을 수동 저장했습니다! (체크포인트 생성)', 'success');
+    showToast(lang === 'ko' ? '비트 패턴을 브라우저에 임시 저장했습니다! (체크포인트 생성)' : 'Beat pattern saved in this browser! (checkpoint created)', 'success');
   };
 
   const handleLoadPattern = () => {
@@ -290,18 +304,18 @@ export default function Home() {
         });
         setLastExportPassed(null);
 
-        showToast('저장된 비트 패턴을 성공적으로 불러왔습니다!', 'success');
+        showToast(lang === 'ko' ? '저장된 비트 패턴을 성공적으로 불러왔습니다!' : 'Saved beat pattern loaded successfully!', 'success');
       } catch (e) {
         console.error('Error loading manual saved pattern:', e);
-        showToast('비트 패턴을 불러오는데 실패했습니다.', 'error');
+        showToast(lang === 'ko' ? '비트 패턴을 불러오는데 실패했습니다.' : 'Failed to load beat pattern.', 'error');
       }
     } else {
-      showToast('불러올 저장된 패턴이 없습니다.', 'info');
+      showToast(lang === 'ko' ? '불러올 저장된 패턴이 없습니다.' : 'No saved pattern available to load.', 'info');
     }
   };
 
   const handleClearSave = () => {
-    if (window.confirm('정말로 수동 저장된 비트 패턴을 영구 삭제하고 기본 프리셋(Hip-hop) 상태로 되돌리시겠습니까?')) {
+    if (window.confirm(lang === 'ko' ? '정말로 임시 저장된 비트 패턴을 영구 삭제하고 기본 프리셋(Hip-hop) 상태로 되돌리시겠습니까?' : 'Are you sure you want to delete the saved pattern and reset to the default preset (Hip-hop)?')) {
       localStorage.removeItem('midi_drum_beat_generator_saved_pattern');
       setHasSavedPattern(false);
 
@@ -327,7 +341,7 @@ export default function Home() {
       });
       setLastExportPassed(null);
 
-      showToast('수동 저장 데이터를 삭제하고 기본 프리셋(Hip-hop)으로 초기화했습니다.', 'info');
+      showToast(lang === 'ko' ? '임시 저장 데이터를 삭제하고 기본 프리셋(Hip-hop)으로 초기화했습니다.' : 'Deleted saved pattern and reset to the default preset (Hip-hop).', 'info');
     }
   };
 
@@ -339,11 +353,11 @@ export default function Home() {
         ...prev,
         export: true,
       }));
-      showToast('MIDI file exported', 'success');
+      showToast(lang === 'ko' ? 'MIDI 파일 내보내기 성공!' : 'MIDI file exported successfully!', 'success');
     } catch (e) {
       console.error('MIDI export error:', e);
       setLastExportPassed(false);
-      showToast('MIDI export failed', 'error');
+      showToast(lang === 'ko' ? 'MIDI 파일 내보내기 실패!' : 'MIDI export failed!', 'error');
     }
   };
 
@@ -368,7 +382,7 @@ export default function Home() {
     });
     
     setCopiedBarData(barData);
-    showToast(`Bar ${currentBar + 1} pattern copied.`, 'success');
+    showToast(lang === 'ko' ? `${currentBar + 1}마디 패턴 복사됨.` : `Bar ${currentBar + 1} pattern copied.`, 'success');
   };
 
   const handlePasteToCurrentBar = () => {
@@ -385,7 +399,7 @@ export default function Home() {
       });
       return newGrid;
     });
-    showToast(`Pasted to Bar ${currentBar + 1}.`, 'success');
+    showToast(lang === 'ko' ? `${currentBar + 1}마디에 패턴 붙여넣음.` : `Pasted to Bar ${currentBar + 1}.`, 'success');
   };
 
   const handleDuplicateBar1ToAll = () => {
@@ -408,7 +422,7 @@ export default function Home() {
       });
       return newGrid;
     });
-    showToast(`Bar 1 duplicated to all bars.`, 'success');
+    showToast(lang === 'ko' ? '1마디 패턴이 모든 마디로 복제됨.' : 'Bar 1 pattern duplicated to all bars.', 'success');
   };
 
   const handleClearCurrentBar = () => {
@@ -427,7 +441,7 @@ export default function Home() {
       });
       return newGrid;
     });
-    showToast(`Bar ${currentBar + 1} cleared.`, 'info');
+    showToast(lang === 'ko' ? `${currentBar + 1}마디 패턴 초기화됨.` : `Bar ${currentBar + 1} cleared.`, 'info');
   };
 
   const handleAudition = (instId: InstrumentId) => {
@@ -446,7 +460,7 @@ export default function Home() {
     const preset = GENRE_PRESETS.find(p => p.id === selectedPresetId);
     if (!preset) return;
 
-    const confirmed = window.confirm('현재 전체 패턴이 덮어쓰기 됩니다. 계속하시겠습니까?');
+    const confirmed = window.confirm(lang === 'ko' ? '현재 전체 패턴이 덮어쓰기 됩니다. 계속하시겠습니까?' : 'This will overwrite your entire pattern. Proceed?');
     if (!confirmed) return;
 
     const newGrid = buildPresetGrid(preset.pattern, patternLength);
@@ -461,7 +475,7 @@ export default function Home() {
       export: false,
     });
     setLastExportPassed(null);
-    showToast(`"${preset.name}" 프리셋이 적용되었습니다.`, 'success');
+    showToast(lang === 'ko' ? `"${preset.name}" 프리셋이 적용되었습니다.` : `"${preset.name}" preset applied.`, 'success');
 
     // Option 1: Dev-only console.table output of active steps with velocities after Preset Apply
     if (process.env.NODE_ENV === 'development') {
@@ -513,19 +527,19 @@ export default function Home() {
     const maxBars = Math.ceil(newLength / 16);
     setCurrentBar(prev => (prev >= maxBars ? 0 : prev));
     
-    showToast(`패턴 길이를 ${newLength} 스텝으로 변경했습니다.`, 'info');
+    showToast(lang === 'ko' ? `패턴 길이를 ${newLength} 스텝으로 변경했습니다.` : `Pattern length changed to ${newLength} steps.`, 'info');
   };
 
   const handleRandomizeSeed = () => {
     const newSeed = Math.floor(Math.random() * 9999) + 1;
     setSeed(newSeed);
-    showToast(`새로운 무작위 시드(${newSeed})가 롤링되었습니다.`, 'info');
+    showToast(lang === 'ko' ? `새로운 무작위 시드(${newSeed})가 생성되었습니다.` : `New random seed (${newSeed}) rolled.`, 'info');
   };
 
   // Deterministic Variation Handlers
   const handleApplyHumanize = () => {
     setGrid(prev => humanize(prev, seed));
-    showToast('Humanize 변형을 비트에 결합했습니다.', 'success');
+    showToast(lang === 'ko' ? 'Humanize 변형을 비트에 결합했습니다.' : 'Humanize variation applied.', 'success');
   };
 
   const logGridDiff = (action: string, oldGrid: DrumGridType, newGrid: DrumGridType) => {
@@ -602,7 +616,7 @@ export default function Home() {
       variation: true,
       export: false,
     }));
-    showToast('마디별 변형(Bar Variation)을 적용했습니다.', 'success');
+    showToast(lang === 'ko' ? '마디별 변주(Bar Variation)를 적용했습니다.' : 'Bar variation applied.', 'success');
   };
 
   const handleApplyFill = () => {
@@ -616,17 +630,17 @@ export default function Home() {
       fill: true,
       export: false,
     }));
-    showToast('드럼 필(Drum Fill)을 적용했습니다.', 'success');
+    showToast(lang === 'ko' ? '드럼 필인(Drum Fill)을 적용했습니다.' : 'Drum fill-in applied.', 'success');
   };
 
   const handleApplySimplify = () => {
     setGrid(prev => simplify(prev, seed));
-    showToast('비트를 미니멀하게 정리(Simplify)했습니다.', 'success');
+    showToast(lang === 'ko' ? '비트를 단순화(Simplify)했습니다.' : 'Beat simplified.', 'success');
   };
 
   const handleApplyRandomize = () => {
     setGrid(prev => randomize(prev, seed));
-    showToast('일부 스텝을 무작위 토글(Randomize)했습니다.', 'success');
+    showToast(lang === 'ko' ? '일부 스텝을 무작위화(Randomize)했습니다.' : 'Randomized some steps.', 'success');
   };
 
   const logTimingDiff = (action: string, oldGrid: DrumGridType, newGrid: DrumGridType) => {
@@ -710,7 +724,7 @@ export default function Home() {
         groove: true,
         export: false,
       }));
-      showToast(`Swing(${swingTicks} ticks)을 적용했습니다.`, 'success');
+      showToast(lang === 'ko' ? `스윙(${swingTicks} 틱)을 적용했습니다.` : `Swing (${swingTicks} ticks) applied.`, 'success');
     } else {
       setAppliedTimingLabel(`Basic: Swing (${swingAmount}%)`);
       setGrid(prev => {
@@ -723,7 +737,7 @@ export default function Home() {
         groove: true,
         export: false,
       }));
-      showToast(`Swing 강도(${swingAmount}%)를 비트에 적용했습니다.`, 'success');
+      showToast(lang === 'ko' ? `스윙 강도(${swingAmount}%)를 적용했습니다.` : `Swing (${swingAmount}%) applied.`, 'success');
     }
   };
 
@@ -739,7 +753,7 @@ export default function Home() {
       groove: true,
       export: false,
     }));
-    showToast('Humanize Timing을 적용했습니다.', 'success');
+    showToast(lang === 'ko' ? 'Humanize Timing을 적용했습니다.' : 'Humanize Timing applied.', 'success');
   };
 
   const handleResetTiming = () => {
@@ -754,7 +768,7 @@ export default function Home() {
       groove: true,
       export: false,
     }));
-    showToast('모든 타이밍 오프셋을 초기화했습니다.', 'info');
+    showToast(lang === 'ko' ? '모든 타이밍 오프셋을 초기화했습니다.' : 'All timing offsets reset to zero.', 'info');
   };
 
   const handleApplyLaidBackGroove = () => {
@@ -769,7 +783,7 @@ export default function Home() {
       groove: true,
       export: false,
     }));
-    showToast('Laid-back Groove를 적용했습니다.', 'success');
+    showToast(lang === 'ko' ? 'Laid-back 그루브를 적용했습니다.' : 'Laid-back groove applied.', 'success');
   };
 
   const handleApplyPushGroove = () => {
@@ -784,7 +798,7 @@ export default function Home() {
       groove: true,
       export: false,
     }));
-    showToast('Push Groove를 적용했습니다.', 'success');
+    showToast(lang === 'ko' ? 'Push 그루브를 적용했습니다.' : 'Push groove applied.', 'success');
   };
 
   const handleApplyGroovePreset = (presetId: GroovePresetId) => {
@@ -809,12 +823,12 @@ export default function Home() {
       groove: true,
       export: false,
     }));
-    showToast(`Groove Preset "${presetId}"을 적용했습니다.`, 'success');
+    showToast(lang === 'ko' ? `그루브 프리셋 "${presetId}"을 적용했습니다.` : `Groove Preset "${presetId}" applied.`, 'success');
   };
 
   const handleApplyDensity = () => {
     setGrid(prev => density(prev, densityFactor, seed));
-    showToast(`Density 강도(${densityFactor > 0 ? '+' : ''}${densityFactor})를 비트에 적용했습니다.`, 'success');
+    showToast(lang === 'ko' ? `밀도 강도(${densityFactor > 0 ? '+' : ''}${densityFactor})를 적용했습니다.` : `Density (${densityFactor > 0 ? '+' : ''}${densityFactor}) applied.`, 'success');
   };
 
   // Avoid hydration mismatch by rendering a loader skeleton
@@ -848,6 +862,7 @@ export default function Home() {
           currentStep={currentStep}
           isPlaying={isPlaying}
           bpm={bpm}
+          lang={lang}
           onBarChange={setCurrentBar}
           onTogglePlayback={handlePlayToggle}
           onSavePattern={handleSavePattern}
@@ -856,42 +871,70 @@ export default function Home() {
         />
 
         {/* Header Title Section */}
-        <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="mb-8 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-3.5 py-1 text-xs font-semibold text-indigo-400">
               <Music size={12} />
-              <span>Next.js Drum Machine v1.0 (MVP)</span>
+              <span>{t('appVersion', lang)}</span>
             </div>
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl bg-gradient-to-r from-indigo-400 via-purple-400 to-rose-400 bg-clip-text text-transparent">
-              MIDI Drum Beat Generator
+              {t('appTitle', lang)}
             </h1>
             <p className="mt-2 text-sm text-slate-400 max-w-xl">
-              AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드럼 MIDI 패턴을 생성하는 브라우저 전용 비트 생성기입니다.
+              {t('appSub', lang)}
             </p>
           </div>
           
-          {/* Audio State & Preview Settings Badge */}
+          {/* Audio State, Preview Settings & Language toggle Badge */}
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-xs font-medium text-slate-400 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl backdrop-blur-md animate-fade-in">
+            {/* Language Selector */}
+            <div className="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-lg border border-slate-800/80 shrink-0">
+              <button
+                onClick={() => handleLanguageChange('ko')}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all duration-200 ${
+                  lang === 'ko'
+                    ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                KO
+              </button>
+              <button
+                onClick={() => handleLanguageChange('en')}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all duration-200 ${
+                  lang === 'en'
+                    ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
+            <span className="h-4 w-px bg-slate-800 shrink-0" />
+
             {/* Kit Selection */}
-            <div className="flex items-center gap-1.5 border-r border-slate-800 pr-3">
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kit</span>
+            <div className="flex items-center gap-1.5 border-slate-800 shrink-0">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">{t('kit', lang)}</span>
               <button
                 onClick={() => handleKitChange('punchy')}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${previewKit === 'punchy' ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
               >
-                PUNCHY
+                {t('punchy', lang)}
               </button>
               <button
                 onClick={() => handleKitChange('clean')}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${previewKit === 'clean' ? 'bg-slate-700 text-slate-100' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
               >
-                CLEAN
+                {t('clean', lang)}
               </button>
             </div>
 
+            <span className="h-4 w-px bg-slate-800 shrink-0" />
+
             {/* Preview Master Volume */}
-            <div className="flex items-center gap-2 border-r border-slate-800 pr-3">
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Vol</span>
+            <div className="flex items-center gap-2 border-slate-800 shrink-0">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">{t('vol', lang)}</span>
               <input
                 type="range"
                 min="0"
@@ -903,12 +946,77 @@ export default function Home() {
               <span className="w-8 text-[10px] text-slate-400 text-right">{previewVolume}%</span>
             </div>
 
+            <span className="h-4 w-px bg-slate-800 shrink-0" />
+
             {/* Audio Context Status */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
-              <span>Audio Context: {mounted ? 'Active' : 'Offline'}</span>
+              <span>{t('audioStatus', lang)}: {mounted ? t('audioActive', lang) : t('audioOffline', lang)}</span>
             </div>
           </div>
+        </div>
+
+        {/* Collapsible Workflow Guide Card */}
+        <div className="mb-6 rounded-xl border border-indigo-500/20 bg-slate-900/40 p-4 shadow-lg backdrop-blur-xl transition-all duration-300">
+          <button
+            onClick={() => setShowWorkflow(!showWorkflow)}
+            className="flex w-full items-center justify-between text-left focus:outline-none"
+            aria-expanded={showWorkflow}
+          >
+            <div className="flex items-center gap-2">
+              <HelpCircle size={15} className="text-indigo-400 animate-pulse" />
+              <span className="text-sm font-bold text-slate-200 uppercase tracking-wider">
+                {t('workflowTitle', lang)}
+              </span>
+              <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
+                {t('workflowSub', lang)}
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
+              {showWorkflow ? t('hideGuide', lang) : t('showGuide', lang)}
+            </span>
+          </button>
+
+          {showWorkflow && (
+            <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-slate-800/60 pt-4 sm:grid-cols-2 md:grid-cols-3 text-xs leading-relaxed text-slate-400">
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '1. 길이 선택' : '1. Select Length'}</span>
+                <span>{t('workflowStep1', lang).replace(/^1\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '2. 프리셋 적용' : '2. Apply Preset'}</span>
+                <span>{t('workflowStep2', lang).replace(/^2\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '3. 마디 모니터' : '3. Inspect Bars'}</span>
+                <span>{t('workflowStep3', lang).replace(/^3\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '4. 마디 변주' : '4. Apply Variation'}</span>
+                <span>{t('workflowStep4', lang).replace(/^4\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '5. 필인 빌드업' : '5. Add Fills'}</span>
+                <span>{t('workflowStep5', lang).replace(/^5\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '6. 미세 그루브' : '6. Timing & Groove'}</span>
+                <span>{t('workflowStep6', lang).replace(/^6\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '7. 미리듣기' : '7. Real-time Preview'}</span>
+                <span>{t('workflowStep7', lang).replace(/^7\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '8. 로컬 체크포인트' : '8. Local Checkpoint'}</span>
+                <span>{t('workflowStep8', lang).replace(/^8\.\s*/, '')}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
+                <span className="font-bold text-indigo-300">{lang === 'ko' ? '9. MIDI 추출' : '9. Export MIDI'}</span>
+                <span>{t('workflowStep9', lang).replace(/^9\.\s*/, '')}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Outer Sequencer Layout */}
@@ -929,6 +1037,7 @@ export default function Home() {
             onDuplicateBar1={handleDuplicateBar1ToAll}
             onClearBar={handleClearCurrentBar}
             appliedTimingLabel={appliedTimingLabel}
+            lang={lang}
           />
 
           {/* Controls & Variations Panel */}
@@ -972,28 +1081,28 @@ export default function Home() {
             completedSteps={completedSteps}
             lastExportPassed={lastExportPassed}
             appliedTimingLabel={appliedTimingLabel}
+            lang={lang}
           />
 
-          {/* Informational Section (Korean instructions) */}
+          {/* Informational Section (Multi-lingual instructions) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8">
             
             <div className="rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
               <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
                 <Sparkles size={14} className="text-indigo-400" />
-                <span>규칙 기반 변주 (Smart Variations) 가이드</span>
+                <span>{t('rulesGuideTitle', lang)}</span>
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                이 앱의 모든 비트 변주는 외부 API나 AI 서버 없이, **로컬 규칙 기반 알고리즘(Rule-based Engine)과 시드(Seed) 값**에 의해 100% 로컬 환경에서 안정적으로 동작합니다.
-                동일한 원본 비트에 **같은 Seed 값**을 입력하고 변주 버튼을 누르면 **항상 100% 동일한 결과**가 보장됩니다.
+                {t('rulesGuideDesc', lang)}
               </p>
               <ul className="mt-3.5 space-y-1.5 text-[11px] text-slate-400 font-medium">
                 <li className="flex items-start gap-1.5">
                   <ArrowRight size={11} className="mt-0.5 text-indigo-400" />
-                  <span><strong>Roll Seed (🎲):</strong> 시드 값을 무작위로 변경하여 매번 색다른 변형 그루브를 만들어냅니다.</span>
+                  <span><strong>{t('rollSeed', lang)}:</strong> {t('rulesGuideBullet1', lang)}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
                   <ArrowRight size={11} className="mt-0.5 text-indigo-400" />
-                  <span><strong>Swing & Density:</strong> 슬라이더로 강도를 조절한 뒤 <strong>Apply</strong> 버튼을 누르면 비트에 즉시 합성/반영됩니다.</span>
+                  <span><strong>Swing & Density:</strong> {t('rulesGuideBullet2', lang)}</span>
                 </li>
               </ul>
             </div>
@@ -1001,19 +1110,19 @@ export default function Home() {
             <div className="rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
               <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
                 <HelpCircle size={14} className="text-indigo-400" />
-                <span>저장 및 백업 가이드</span>
+                <span>{t('storageGuideTitle', lang)}</span>
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                두 가지 방식의 저장 메커니즘을 지원합니다:
+                {t('storageGuideDesc', lang)}
               </p>
               <ul className="mt-3 space-y-2 text-[11px] text-slate-400">
                 <li className="flex items-start gap-1.5">
                   <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  <span><strong>실시간 자동 저장 (Draft):</strong> 작업 중인 드럼 패턴과 템포가 브라우저 임시 스토리지에 실시간 동기화되어 창을 닫아도 복구됩니다. (우측에 마지막 자동 저장 시간 표시)</span>
+                  <span><strong>{lang === 'ko' ? '실시간 자동 저장 (Draft)' : 'Real-time Auto-save (Draft)'}:</strong> {t('storageGuideAuto', lang)}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
                   <span className="mt-1 h-1.5 w-1.5 rounded-full bg-sky-500 shrink-0" />
-                  <span><strong>수동 패턴 저장 (Checkpoint):</strong> 마음에 드는 비트가 완성되었을 때 <strong>Save Pattern</strong>을 누르면 고유 체크포인트로 저장되며, 편집 도중 언제든 <strong>Load Pattern</strong>으로 되돌아갈 수 있습니다.</span>
+                  <span><strong>{lang === 'ko' ? '수동 패턴 저장 (Checkpoint)' : 'Manual Pattern Save (Checkpoint)'}:</strong> {t('storageGuideManual', lang)}</span>
                 </li>
               </ul>
             </div>

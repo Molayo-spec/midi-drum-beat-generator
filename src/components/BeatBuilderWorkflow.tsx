@@ -1,7 +1,6 @@
-'use client';
-
 import React from 'react';
 import { CheckCircle2, Circle, Lock, Sparkles } from 'lucide-react';
+import { Language, t } from '@/utils/i18n';
 
 export interface BeatBuilderWorkflowProps {
   selectedPresetId: string;
@@ -16,6 +15,7 @@ export interface BeatBuilderWorkflowProps {
     export: boolean;
   };
   lastExportPassed: boolean | null;
+  lang: Language;
 }
 
 export default function BeatBuilderWorkflow({
@@ -24,7 +24,8 @@ export default function BeatBuilderWorkflow({
   patternLength,
   appliedTimingLabel,
   completedSteps,
-  lastExportPassed
+  lastExportPassed,
+  lang
 }: BeatBuilderWorkflowProps) {
   const isVariationDisabled = patternLength === 16;
 
@@ -38,9 +39,11 @@ export default function BeatBuilderWorkflow({
             <Sparkles size={14} className="animate-pulse" />
           </div>
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400">Quick Beat Flow</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+              {lang === 'ko' ? '비트 메이킹 단계별 흐름' : 'Quick Beat Flow'}
+            </h3>
             <p className="text-[10px] md:text-xs text-slate-400 font-medium">
-              Build a full MIDI drum loop in order. Use the detailed controls below each step.
+              {lang === 'ko' ? '아래 각 항목의 컨트롤을 이용해 비트를 순서대로 빌드업하세요.' : 'Build a full MIDI drum loop in order. Use the detailed controls below each step.'}
             </p>
           </div>
         </div>
@@ -66,16 +69,16 @@ export default function BeatBuilderWorkflow({
                 <Circle size={14} className="text-slate-600" />
               )}
             </div>
-            <h4 className="mt-1.5 text-xs font-bold text-slate-200">1. Choose Preset</h4>
+            <h4 className="mt-1.5 text-xs font-bold text-slate-200">{t('workflowStepTitle1', lang)}</h4>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Pick a genre preset and apply it using the controls below.
+              {t('workflowStepDesc1', lang)}
             </p>
           </div>
 
           <div className="mt-4 rounded-lg bg-slate-950/50 px-2.5 py-1.5 border border-slate-850/60">
-            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">Current Preset</span>
+            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">{t('currentPreset', lang)}</span>
             <span className="text-xs font-bold text-indigo-300 truncate block">
-              {selectedPresetId ? selectedPresetName : 'None Selected'}
+              {selectedPresetId ? selectedPresetName : t('noneSelected', lang)}
             </span>
           </div>
         </div>
@@ -95,14 +98,14 @@ export default function BeatBuilderWorkflow({
                 <Circle size={14} className="text-slate-600" />
               )}
             </div>
-            <h4 className="mt-1.5 text-xs font-bold text-slate-200">2. Add Groove</h4>
+            <h4 className="mt-1.5 text-xs font-bold text-slate-200">{t('workflowStepTitle2', lang)}</h4>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Shape the timing feel with Swing, Humanize, or Genre Groove.
+              {t('workflowStepDesc2', lang)}
             </p>
           </div>
 
           <div className="mt-4 rounded-lg bg-slate-950/50 px-2.5 py-1.5 border border-slate-850/60">
-            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">Current Timing</span>
+            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">{t('currentTiming', lang)}</span>
             <span className="text-xs font-bold text-indigo-300 truncate block">
               {appliedTimingLabel || 'Standard (Clean)'}
             </span>
@@ -128,16 +131,16 @@ export default function BeatBuilderWorkflow({
                 <Circle size={14} className="text-slate-600" />
               )}
             </div>
-            <h4 className="mt-1.5 text-xs font-bold text-slate-200">3. Add Variation</h4>
+            <h4 className="mt-1.5 text-xs font-bold text-slate-200">{t('workflowStepTitle3', lang)}</h4>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Create bar-to-bar movement. Works best with 32/64 steps.
+              {t('workflowStepDesc3', lang)}
             </p>
           </div>
 
           <div className="mt-4 rounded-lg bg-slate-950/50 px-2.5 py-1.5 border border-slate-850/60">
-            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">Variation Status</span>
+            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">{t('variationStatus', lang)}</span>
             <span className={`text-xs font-bold ${isVariationDisabled ? 'text-rose-400/80' : 'text-emerald-400'}`}>
-              {isVariationDisabled ? 'Requires 32/64 steps' : 'Available'}
+              {isVariationDisabled ? t('requires32_64', lang) : t('variationAvailable', lang)}
             </span>
           </div>
         </div>
@@ -157,16 +160,16 @@ export default function BeatBuilderWorkflow({
                 <Circle size={14} className="text-slate-600" />
               )}
             </div>
-            <h4 className="mt-1.5 text-xs font-bold text-slate-200">4. Add Fill</h4>
+            <h4 className="mt-1.5 text-xs font-bold text-slate-200">{t('workflowStepTitle4', lang)}</h4>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Add a short genre-aware ending fill to the final 4 steps of the pattern.
+              {t('workflowStepDesc4', lang)}
             </p>
           </div>
 
           <div className="mt-4 rounded-lg bg-slate-950/50 px-2.5 py-1.5 border border-slate-850/60">
-            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">Fill target</span>
+            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">{t('fillTarget', lang)}</span>
             <span className="text-xs font-bold text-indigo-300 block">
-              Affects final 4 steps only
+              {t('fillTargetDesc', lang)}
             </span>
           </div>
         </div>
@@ -186,14 +189,14 @@ export default function BeatBuilderWorkflow({
                 <Circle size={14} className="text-slate-600" />
               )}
             </div>
-            <h4 className="mt-1.5 text-xs font-bold text-slate-200">5. Export MIDI</h4>
+            <h4 className="mt-1.5 text-xs font-bold text-slate-200">{t('workflowStepTitle5', lang)}</h4>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Download the finished MIDI file and verify its contents.
+              {t('workflowStepDesc5', lang)}
             </p>
           </div>
 
           <div className="mt-4 rounded-lg bg-slate-950/50 px-2.5 py-1.5 border border-slate-850/60">
-            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">Last Validation</span>
+            <span className="block text-[9px] text-slate-500 font-semibold uppercase tracking-wider">{t('lastValidation', lang)}</span>
             <span className={`text-xs font-bold ${
               lastExportPassed === true
                 ? 'text-emerald-400'
@@ -202,10 +205,10 @@ export default function BeatBuilderWorkflow({
                   : 'text-slate-500'
             }`}>
               {lastExportPassed === true
-                ? 'PASS'
+                ? t('validationPassed', lang)
                 : lastExportPassed === false
-                  ? 'FAIL'
-                  : 'Not exported yet'}
+                  ? t('validationFailed', lang)
+                  : t('notExportedYet', lang)}
             </span>
           </div>
         </div>

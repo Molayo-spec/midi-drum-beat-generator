@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { DrumGrid as DrumGridType, INSTRUMENTS } from '@/types';
+import { Language, t } from '@/utils/i18n';
 
 export interface StickyCompactGridProps {
   grid: DrumGridType;
@@ -10,6 +11,7 @@ export interface StickyCompactGridProps {
   currentStep: number | null;
   isPlaying: boolean;
   bpm: number;
+  lang: Language;
   onBarChange: (barIdx: number) => void;
   onTogglePlayback: () => void;
   onSavePattern: () => void;
@@ -24,6 +26,7 @@ export default function StickyCompactGrid({
   currentStep,
   isPlaying,
   bpm,
+  lang,
   onBarChange,
   onTogglePlayback,
   onSavePattern,
@@ -124,7 +127,7 @@ export default function StickyCompactGrid({
                 ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                 : 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 hover:bg-indigo-600/35'
             }`}
-            title={isPlaying ? 'Stop Playback' : 'Start Playback'}
+            title={isPlaying ? t('stopTooltip', lang) : t('playTooltip', lang)}
           >
             {isPlaying ? (
               <span className="w-2.5 h-2.5 bg-amber-450 rounded-sm" />
@@ -140,16 +143,16 @@ export default function StickyCompactGrid({
             <button
               onClick={onSavePattern}
               className="px-1.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700/40 text-[9px] font-bold text-slate-300 transition-all"
-              title="Save Checkpoint"
+              title={t('saveTooltip', lang)}
             >
-              Save
+              {lang === 'ko' ? '저장' : 'Save'}
             </button>
             <button
               onClick={onLoadPattern}
               className="px-1.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700/40 text-[9px] font-bold text-slate-300 transition-all"
-              title="Load Checkpoint"
+              title={t('loadTooltip', lang)}
             >
-              Load
+              {lang === 'ko' ? '불러오기' : 'Load'}
             </button>
           </div>
 
@@ -211,7 +214,7 @@ export default function StickyCompactGrid({
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                   }`}
                 >
-                  Bar {barIdx + 1}
+                  {t('barLabel', lang)} {barIdx + 1}
                   {/* Amber dot for currently playing bar */}
                   {isPlayingBar && (
                     <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-400 shadow-sm animate-pulse" />
@@ -222,7 +225,7 @@ export default function StickyCompactGrid({
           </div>
         ) : (
           <div className="text-[10px] font-bold text-slate-500 bg-slate-900/20 border border-slate-850 px-2 py-0.5 rounded-lg shrink-0">
-            Bar 1/1
+            {t('barLabel', lang)} 1/1
           </div>
         )}
 
