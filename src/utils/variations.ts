@@ -250,13 +250,114 @@ export const applyFill = (
   return output;
 };
 
+// Helper to ensure at least one visible active state change in Bar 2 (steps 16-31)
+export const ensureVisibleBar2Mutation = (
+  originalGrid: DrumGrid,
+  resultGrid: DrumGrid,
+  rnd: SeededRandom
+): DrumGrid => {
+  const output = cloneGrid(resultGrid);
+  const instruments = Object.keys(output) as InstrumentId[];
+  const bar2Start = 16;
+  const bar2End = 32;
+
+  const getVisibleChangeCount = (g: DrumGrid): number => {
+    let count = 0;
+    instruments.forEach(inst => {
+      for (let i = bar2Start; i < bar2End; i++) {
+        const originalStep = originalGrid[inst]?.[i];
+        const resultStep = g[inst]?.[i];
+        if (originalStep && resultStep) {
+          if (originalStep.active !== resultStep.active) {
+            count++;
+          }
+        }
+      }
+    });
+    return count;
+  };
+
+  let count = getVisibleChangeCount(output);
+  console.log("BAR 2 VISIBLE CHANGE COUNT:", count);
+
+  if (count === 0) {
+    // 1. Find inactive closedHats in Bar 2
+    const inactiveClosedHats: number[] = [];
+    for (let i = bar2Start; i < bar2End; i++) {
+      if (output['closedHat']?.[i] && !output['closedHat'][i].active) {
+        inactiveClosedHats.push(i);
+      }
+    }
+
+    if (inactiveClosedHats.length > 0) {
+      const idx = inactiveClosedHats[rnd.nextInt(0, inactiveClosedHats.length - 1)];
+      output['closedHat'][idx] = {
+        active: true,
+        velocity: 70,
+        offset: 0
+      };
+    } else {
+      // 2. Find inactive openHats
+      const inactiveOpenHats: number[] = [];
+      for (let i = bar2Start; i < bar2End; i++) {
+        if (output['openHat']?.[i] && !output['openHat'][i].active) {
+          inactiveOpenHats.push(i);
+        }
+      }
+
+      if (inactiveOpenHats.length > 0) {
+        const idx = inactiveOpenHats[rnd.nextInt(0, inactiveOpenHats.length - 1)];
+        output['openHat'][idx] = {
+          active: true,
+          velocity: 75,
+          offset: 0
+        };
+      } else {
+        // 3. Find inactive claps
+        const inactiveClaps: number[] = [];
+        for (let i = bar2Start; i < bar2End; i++) {
+          if (output['clap']?.[i] && !output['clap'][i].active) {
+            inactiveClaps.push(i);
+          }
+        }
+
+        if (inactiveClaps.length > 0) {
+          const idx = inactiveClaps[rnd.nextInt(0, inactiveClaps.length - 1)];
+          output['clap'][idx] = {
+            active: true,
+            velocity: 80,
+            offset: 0
+          };
+        } else {
+          // 4. Deactivate closedHat at index 31
+          if (output['closedHat']?.[31]) {
+            output['closedHat'][31] = {
+              active: false,
+              velocity: 100,
+              offset: 0
+            };
+          }
+        }
+      }
+    }
+
+    // Re-verify count after fallback
+    count = getVisibleChangeCount(output);
+    if (count === 0) {
+      console.error("ERROR: Fallback applied, but BAR 2 VISIBLE CHANGE COUNT is still 0!");
+    }
+  }
+
+  return output;
+};
+
 // 7. Apply Bar Variation: Creates deterministic variations bar by bar
 export const applyBarVariation = (
   grid: DrumGrid,
   patternLength: number,
   seed: number
 ): DrumGrid => {
-  const output = cloneGrid(grid);
+  let output = cloneGrid(grid);
   if (patternLength === 16) {
     return output; // No variation for 1-bar patterns
   }
@@ -388,6 +489,7 @@ export const applyBarVariation = (
     });
   };
 
+  // 1. Apply general variation
   if (patternLength === 32) {
     applyWeakVariation(1);
   } else if (patternLength === 64) {
@@ -396,53 +498,8 @@ export const applyBarVariation = (
     applyWeakVariation(3, 12);
   }
 
-  // 4. Ensure Bar 2 (steps 16-31) has at least 1 mutation comparing with the original grid
-  let bar2ChangedCount = 0;
-  const bar2Start = 16;
-  const bar2End = 32;
-
-  instruments.forEach(inst => {
-    for (let i = bar2Start; i < bar2End; i++) {
-      const originalStep = grid[inst]?.[i];
-      const resultStep = output[inst]?.[i];
-      if (originalStep && resultStep) {
-        if (
-          originalStep.active !== resultStep.active ||
-          originalStep.velocity !== resultStep.velocity
-        ) {
-          bar2ChangedCount++;
-        }
-      }
-    }
-  });
-
-  if (bar2ChangedCount === 0) {
-    const chosenStepIdx = rnd.nextInt(bar2Start, bar2End - 1);
-    const step = output['closedHat']?.[chosenStepIdx];
-    if (step) {
-      if (!step.active) {
-        output['closedHat'][chosenStepIdx] = {
-          active: true,
-          velocity: 70,
-          offset: 0
-        };
-      } else {
-        const originalVel = step.velocity;
-        let newVel = clampVelocity(originalVel + 10);
-        if (newVel === originalVel) {
-          newVel = clampVelocity(originalVel - 10);
-        }
-        if (newVel === originalVel) {
-          newVel = originalVel >= 64 ? originalVel - 10 : originalVel + 10;
-        }
-
-        output['closedHat'][chosenStepIdx] = {
-          ...step,
-          velocity: newVel
-        };
-      }
-    }
-  }
+  // 2. Ensure Bar 2 has a visible change relative to the original grid
+  output = ensureVisibleBar2Mutation(grid, output, rnd);
 
   return output;
 };
