@@ -13,16 +13,34 @@ export const toMidiWriterVelocity = (rawVelocity: number): number => {
 };
 
 /**
+ * Calculates a safe MIDI tick for scheduling events, clamping both the offset
+ * to a safe musical range (-12 to +12 ticks) and the absolute tick to boundaries [0, maxTick].
+ */
+export function getSafeMidiTick(stepIndex: number, offsetTicks: number, patternLength: number): { safeTick: number; isClamped: boolean } {
+  const baseTick = stepIndex * 32;
+  const clampedOffset = Math.max(-12, Math.min(12, Math.round(offsetTicks)));
+  const isClamped = clampedOffset !== offsetTicks;
+
+  const rawTick = baseTick + clampedOffset;
+  const minTick = 0;
+  const maxTick = patternLength * 32 - 1;
+  const safeTick = Math.max(minTick, Math.min(maxTick, rawTick));
+
+  return { safeTick, isClamped };
+}
+
+/**
  * Exports the current sequencer grid pattern as a standard General MIDI drum file (.mid)
  * and triggers a browser download.
  * Also runs validation in development environment to verify notes are correct.
- * 
+ *
  * @param grid The current drum grid (16, 32, or 64 steps)
  * @param bpm Beats Per Minute (tempo)
  * @param selectedPresetId ID of the currently selected preset, or 'custom'
  */
 export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: string): boolean {
   let validationPassed = true;
+  let clampedOffsetCount = 0;
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tracks: any[] = [];
@@ -59,17 +77,18 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
       if (!steps) return;
       steps.forEach((step, stepIndex) => {
         if (step.active) {
-          const offset = clampOffset(step.offset);
+          const { safeTick: scheduledTick, isClamped } = getSafeMidiTick(stepIndex, step.offset, totalSteps);
+          if (isClamped) {
+            clampedOffsetCount++;
+          }
           const baseTick = stepIndex * 32;
-          const rawTick = baseTick + offset;
-          const scheduledTick = Math.max(0, rawTick);
 
           activeNotes.push({
             instrument: inst.name,
             noteNumber: inst.note,
             stepIndex,
             velocity: step.velocity,
-            offset,
+            offset: clampOffset(step.offset),
             baseTick,
             scheduledTick,
             originalInstrumentOrder: instIdx
@@ -78,15 +97,12 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
       });
     });
 
-    // Sort: scheduledTick asc, stepIndex asc, originalInstrumentOrder asc
+    // Sort: scheduledTick asc, noteNumber asc (naturally Kick 36, Snare 38, Clap 39, Closed Hat 42, Open Hat 46)
     activeNotes.sort((a, b) => {
       if (a.scheduledTick !== b.scheduledTick) {
         return a.scheduledTick - b.scheduledTick;
       }
-      if (a.stepIndex !== b.stepIndex) {
-        return a.stepIndex - b.stepIndex;
-      }
-      return a.originalInstrumentOrder - b.originalInstrumentOrder;
+      return a.noteNumber - b.noteNumber;
     });
 
     // Write events to drumTrack using waitTicks
@@ -128,7 +144,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         velocity: number;
       }
       const expectedEvents: ExpectedEvent[] = [];
-      
+
       INSTRUMENTS.forEach((inst) => {
         const steps = grid[inst.id];
         if (!steps) return;
@@ -136,9 +152,8 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
           if (step.active) {
             const bar = Math.floor(globalIdx / 16) + 1;
             const localStep = (globalIdx % 16) + 1;
-            const offset = clampOffset(step.offset);
+            const { safeTick: expectedTickWith } = getSafeMidiTick(globalIdx, step.offset, totalSteps);
             const expectedTickBefore = globalIdx * 32;
-            const expectedTickWith = Math.max(0, expectedTickBefore + offset);
             expectedEvents.push({
               instrument: inst.name,
               midiNote: inst.note,
@@ -146,7 +161,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
               userStep: globalIdx + 1,
               bar,
               localStep,
-              offset,
+              offset: clampOffset(step.offset),
               expectedTickBefore,
               expectedTick: expectedTickWith,
               velocity: clampVelocity(step.velocity),
@@ -306,6 +321,90 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
         validationPassed = false;
       }
 
+      // 1. Gather DAW Usability Stats
+      const ghostNoteCount = activeNotes.filter(n => n.velocity <= 50).length;
+      const offsetNoteCount = activeNotes.filter(n => n.offset !== 0).length;
+      const activeOffsets = activeNotes.map(n => n.offset);
+      const minOffsetTicks = activeOffsets.length > 0 ? Math.min(...activeOffsets) : 0;
+      const maxOffsetTicks = activeOffsets.length > 0 ? Math.max(...activeOffsets) : 0;
+
+      const tickCounts = new Map<number, number>();
+      activeNotes.forEach(n => {
+        tickCounts.set(n.scheduledTick, (tickCounts.get(n.scheduledTick) || 0) + 1);
+      });
+      let sameTickStackCount = 0;
+      tickCounts.forEach(cnt => {
+        if (cnt > 1) sameTickStackCount++;
+      });
+
+      const fillRegionEventCount = activeNotes.filter(n => n.stepIndex >= totalSteps - 4).length;
+
+      const instrumentStats = INSTRUMENTS.map(inst => {
+        const instEvents = activeNotes.filter(n => n.noteNumber === inst.note);
+        const count = instEvents.length;
+        const velocities = instEvents.map(e => e.velocity);
+        const avgVelocity = count > 0 ? Math.round(velocities.reduce((a, b) => a + b, 0) / count) : 0;
+        const minVelocity = count > 0 ? Math.min(...velocities) : 0;
+        const maxVelocity = count > 0 ? Math.max(...velocities) : 0;
+        const offsetCount = instEvents.filter(e => e.offset !== 0).length;
+        const ghostCount = instEvents.filter(e => e.velocity <= 50).length;
+
+        return {
+          Instrument: inst.name,
+          Count: count,
+          'Avg Velocity': avgVelocity,
+          'Min Velocity': minVelocity,
+          'Max Velocity': maxVelocity,
+          'Offset Count': offsetCount,
+          'Ghost Count': ghostCount
+        };
+      });
+
+      // 2. Output DAW Usability Summary
+      console.log('=== MIDI DAW USABILITY SUMMARY ===');
+      console.log(`Pattern Length: ${totalSteps} steps`);
+      console.log(`Bars: ${totalSteps / 16}`);
+      console.log(`Total Events: ${activeNotes.length}`);
+      console.log(`Events Per Bar: ${(activeNotes.length / (totalSteps / 16)).toFixed(1)}`);
+      console.log(`Ghost Note Count: ${ghostNoteCount}`);
+      console.log(`Offset Note Count: ${offsetNoteCount}`);
+      console.log(`Min Offset Ticks: ${minOffsetTicks}`);
+      console.log(`Max Offset Ticks: ${maxOffsetTicks}`);
+      console.log(`Clamped Offset Count: ${clampedOffsetCount}`);
+      console.log(`Same Tick Stack Count: ${sameTickStackCount}`);
+      console.log(`Fill Region Event Count: ${fillRegionEventCount}`);
+      console.log(`Validation Passed: ${validationPassed ? 'YES' : 'NO'}`);
+      console.table(instrumentStats);
+
+      // 3. DAW Usability Warnings
+      const eventsPerBar = activeNotes.length / (totalSteps / 16);
+      if (eventsPerBar > 24) {
+        console.warn(`[WARNING] High density of events detected (${eventsPerBar.toFixed(1)} events per bar). DAW editor may look overcrowded.`);
+      }
+
+      const hasOverOffset = activeNotes.some(n => n.offset > 10 || n.offset < -10);
+      if (hasOverOffset) {
+        console.warn(`[WARNING] Micro-timing offsets exceed ±10 ticks on some notes. Rhythm might feel too loose or unstable in DAW.`);
+      }
+
+      const highGhostNotes = activeNotes.filter(e =>
+        e.instrument === 'Snare' &&
+        [6, 11, 13, 14].includes(e.stepIndex % 16) &&
+        e.stepIndex < totalSteps - 4 &&
+        e.velocity >= 60
+      );
+      if (highGhostNotes.length > 0) {
+        console.warn(`[WARNING] Snare ghost notes at step indices ${highGhostNotes.map(e => e.stepIndex + 1).join(', ')} have high velocities (>= 60). They will sound like main hits instead of soft syncopations.`);
+      }
+
+      if (totalSteps === 64 && fillRegionEventCount > 12) {
+        console.warn(`[WARNING] The fill region at the end of Bar 4 is very dense (${fillRegionEventCount} events). Consider simplifying for better DAW editing readability.`);
+      }
+
+      if (expectedEvents.length !== actualEventCount) {
+        console.error(`[ERROR] MIDI export discrepancy: Expected ${expectedEvents.length} events, but parsed ${actualEventCount} events in the generated binary!`);
+      }
+
       // Output detailed validation log reports in Developer Console
       console.log('=== MIDI EXPORT DEBUG & VALIDATION REPORT ===');
       console.log(`Pattern Length: ${totalSteps} steps (${totalSteps / 16} bars)`);
@@ -313,7 +412,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
       console.log(`Expected Events: ${expectedEvents.length}`);
       console.log(`Actual Parsed Events: ${actualEventCount}`);
       console.log(`Validation Status: ${validationPassed ? '✅ PASS' : '❌ FAIL'}`);
-      
+
       if (debugInfoRows.length > 0) {
         console.table(debugInfoRows);
       } else {
@@ -329,7 +428,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     // 5. Create Blob and trigger browser download
     const blob = new Blob([midiBytes], { type: 'audio/midi' });
     const url = URL.createObjectURL(blob);
-    
+
     // Preset identifier fallback
     const presetName = selectedPresetId ? selectedPresetId.toLowerCase().replace(/\s+/g, '-') : 'custom';
     const bars = totalSteps / 16;
@@ -341,7 +440,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
-    
+
     // Cleanup
     document.body.removeChild(a);
     URL.revokeObjectURL(url);

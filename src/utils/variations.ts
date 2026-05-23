@@ -121,102 +121,131 @@ export const applyFill = (
 
   if (genre === 'rock') {
     // Snare crescendo + final crash openHat / kick hit
+    // Step 1: Snare crescendo start + Kick punch
     setFillNote('snare', getGlobalStep(1), 70);
-    setFillNote('snare', getGlobalStep(2), 85);
-    setFillNote('snare', getGlobalStep(3), 105);
-    setFillNote('snare', getGlobalStep(4), 125);
-
     setFillNote('kick', getGlobalStep(1), 110);
+
+    // Step 2: Snare crescendo
+    setFillNote('snare', getGlobalStep(2), 85);
+
+    // Step 3: Snare crescendo + Kick punch
+    setFillNote('snare', getGlobalStep(3), 105);
     setFillNote('kick', getGlobalStep(3), 110);
+
+    // Step 4: Snare accent + final crash hat
+    setFillNote('snare', getGlobalStep(4), 125);
     setFillNote('openHat', getGlobalStep(4), 120);
   }
   else if (genre === 'hiphop') {
     // Laid back ghost snare roll + kick syncopations
+    // Step 1: Hat + Snare hit
     setFillNote('closedHat', getGlobalStep(1), 80);
-    setFillNote('closedHat', getGlobalStep(2), 70);
-    setFillNote('closedHat', getGlobalStep(3), 85);
-
     setFillNote('snare', getGlobalStep(1), 105);
-    setFillNote('snare', getGlobalStep(2), 40); // ghost note
+
+    // Step 2: Hat + ghost snare + syncopated kick
+    setFillNote('closedHat', getGlobalStep(2), 70);
+    setFillNote('snare', getGlobalStep(2), 40); // ghost
+    setFillNote('kick', getGlobalStep(2), 95);
+
+    // Step 3: Hat + Snare backbeat
+    setFillNote('closedHat', getGlobalStep(3), 85);
     setFillNote('snare', getGlobalStep(3), 118);
 
-    setFillNote('kick', getGlobalStep(2), 95);
+    // Step 4: Kick punch + openHat
     setFillNote('kick', getGlobalStep(4), 110);
     setFillNote('openHat', getGlobalStep(4), 95);
   }
   else if (genre === 'trap') {
-    // Hat rolls & syncopated snare/claps
-    setFillNote('closedHat', getGlobalStep(1), 90);
-    setFillNote('closedHat', getGlobalStep(2), 115);
-    setFillNote('closedHat', getGlobalStep(3), 75);
-    setFillNote('closedHat', getGlobalStep(4), 110);
+    // Step 1: closedHat crescendo start
+    setFillNote('closedHat', getGlobalStep(1), 60);
 
-    setFillNote('snare', getGlobalStep(2), 85);
-    setFillNote('snare', getGlobalStep(3), 100);
+    // Step 2: closedHat crescendo + snare accent
+    setFillNote('closedHat', getGlobalStep(2), 80);
+    setFillNote('snare', getGlobalStep(2), 110);
 
+    // Step 3: closedHat crescendo + clap accent
+    setFillNote('closedHat', getGlobalStep(3), 95);
     setFillNote('clap', getGlobalStep(3), 115);
-    setFillNote('openHat', getGlobalStep(4), 95);
+
+    // Step 4: closedHat crescendo peak + openHat
+    setFillNote('closedHat', getGlobalStep(4), 115);
+    setFillNote('openHat', getGlobalStep(4), 90);
   }
   else if (genre === 'funk') {
-    // Ghost snare roll + syncopated kick
-    setFillNote('closedHat', getGlobalStep(1), 95);
-    setFillNote('closedHat', getGlobalStep(2), 75);
-    setFillNote('closedHat', getGlobalStep(3), 95);
-    setFillNote('closedHat', getGlobalStep(4), 80);
-
-    setFillNote('snare', getGlobalStep(1), 40); // ghost
-    setFillNote('snare', getGlobalStep(2), 90);
-    setFillNote('snare', getGlobalStep(3), 118);
-    setFillNote('snare', getGlobalStep(4), 45); // ghost
-
+    // Step 1: Hat + Snare ghost + Kick punch
+    setFillNote('closedHat', getGlobalStep(1), 90);
+    setFillNote('snare', getGlobalStep(1), 35); // ghost
     setFillNote('kick', getGlobalStep(1), 115);
+
+    // Step 2: Hat + Snare accent
+    setFillNote('closedHat', getGlobalStep(2), 75);
+    setFillNote('snare', getGlobalStep(2), 95);
+
+    // Step 3: Hat + Snare backbeat + Kick pocket
+    setFillNote('closedHat', getGlobalStep(3), 90);
+    setFillNote('snare', getGlobalStep(3), 110);
     setFillNote('kick', getGlobalStep(3), 95);
-    setFillNote('openHat', getGlobalStep(4), 90);
+
+    // Step 4: Hat + Snare ghost + Open Hat accent
+    setFillNote('closedHat', getGlobalStep(4), 70);
+    setFillNote('snare', getGlobalStep(4), 38); // ghost
+    setFillNote('openHat', getGlobalStep(4), 85);
   }
   else if (genre === 'edm') {
     // Snare/Clap build-up crescendo + massive 4th step impact
-    setFillNote('closedHat', getGlobalStep(1), 70);
-    setFillNote('closedHat', getGlobalStep(2), 75);
+    // Step 1: Snare crescendo start + Kick impact
+    setFillNote('snare', getGlobalStep(1), 80);
+    setFillNote('kick', getGlobalStep(1), 120);
 
-    setFillNote('snare', getGlobalStep(1), 90);
-    setFillNote('snare', getGlobalStep(2), 105);
-    setFillNote('snare', getGlobalStep(3), 120);
+    // Step 2: Snare crescendo + Kick impact
+    setFillNote('snare', getGlobalStep(2), 95);
+    setFillNote('kick', getGlobalStep(2), 120);
+
+    // Step 3: Snare crescendo + Clap crescendo + Kick impact
+    setFillNote('snare', getGlobalStep(3), 110);
+    setFillNote('clap', getGlobalStep(3), 110);
+    setFillNote('kick', getGlobalStep(3), 120);
+
+    // Step 4: Snare max + Clap max + Kick final + Open Hat accent
     setFillNote('snare', getGlobalStep(4), 125);
-
-    setFillNote('clap', getGlobalStep(3), 120);
     setFillNote('clap', getGlobalStep(4), 125);
-
-    setFillNote('kick', getGlobalStep(1), 125);
-    setFillNote('kick', getGlobalStep(2), 125);
-    setFillNote('kick', getGlobalStep(3), 125);
     setFillNote('kick', getGlobalStep(4), 125);
-    setFillNote('openHat', getGlobalStep(4), 115);
+    setFillNote('openHat', getGlobalStep(4), 110);
   }
   else if (genre === 'ballad') {
     // Very gentle snare fill with low velocity
-    setFillNote('closedHat', getGlobalStep(1), 60);
-    setFillNote('closedHat', getGlobalStep(3), 50);
+    // Step 1: soft Closed Hat + Kick pocket
+    setFillNote('closedHat', getGlobalStep(1), 50);
+    setFillNote('kick', getGlobalStep(1), 90);
 
+    // Step 2: Snare ghost note
     setFillNote('snare', getGlobalStep(2), 30); // ghost
-    setFillNote('snare', getGlobalStep(3), 65); // soft
-    setFillNote('snare', getGlobalStep(4), 85);
 
-    setFillNote('kick', getGlobalStep(1), 95);
-    setFillNote('closedHat', getGlobalStep(4), 55);
+    // Step 3: Snare soft hit
+    setFillNote('snare', getGlobalStep(3), 50);
+
+    // Step 4: Snare soft accent + Closed Hat
+    setFillNote('snare', getGlobalStep(4), 70);
+    setFillNote('closedHat', getGlobalStep(4), 50);
   }
   else if (genre === 'reggaeton') {
     // Dembow syncopation accents maintaining kick power
+    // Step 1: Kick + Snare + Clap accent
     setFillNote('kick', getGlobalStep(1), 120);
-    setFillNote('kick', getGlobalStep(4), 115);
+    setFillNote('snare', getGlobalStep(1), 115);
+    setFillNote('clap', getGlobalStep(1), 100);
 
-    setFillNote('snare', getGlobalStep(1), 118);
+    // Step 2: Closed Hat timing pocket
+    setFillNote('closedHat', getGlobalStep(2), 75);
+
+    // Step 3: Snare + Clap syncopated hit
     setFillNote('snare', getGlobalStep(3), 110);
-    setFillNote('snare', getGlobalStep(4), 90);
-
-    setFillNote('clap', getGlobalStep(1), 105);
     setFillNote('clap', getGlobalStep(3), 95);
-    setFillNote('closedHat', getGlobalStep(2), 80);
-    setFillNote('closedHat', getGlobalStep(4), 85);
+
+    // Step 4: Kick + Snare + Closed Hat
+    setFillNote('kick', getGlobalStep(4), 115);
+    setFillNote('snare', getGlobalStep(4), 90);
+    setFillNote('closedHat', getGlobalStep(4), 80);
   }
   else {
     setFillNote('snare', getGlobalStep(1), 70);
@@ -225,9 +254,61 @@ export const applyFill = (
     setFillNote('snare', getGlobalStep(4), 115);
   }
 
-  // Apply the collected fills to the output grid, keeping the original offsets if applicable
+  // Enforce Max Event Limits per genre in the final 4 steps
+  const maxEventsMap: Record<string, number> = {
+    ballad: 6,
+    rock: 8,
+    hiphop: 10,
+    funk: 10,
+    trap: 10,
+    edm: 12,
+    reggaeton: 10
+  };
+  const maxEvents = maxEventsMap[genre] || 10;
+
+  // Gather all planned notes
+  interface PlannedNote {
+    inst: InstrumentId;
+    stepIdx: number;
+    velocity: number;
+  }
+  const allPlanned: PlannedNote[] = [];
   const instruments: InstrumentId[] = ['kick', 'snare', 'closedHat', 'openHat', 'clap'];
 
+  instruments.forEach(inst => {
+    plannedFills[inst].forEach((velocity, stepIdx) => {
+      allPlanned.push({ inst, stepIdx, velocity });
+    });
+  });
+
+  // If we exceed the limit, sort and trim
+  if (allPlanned.length > maxEvents) {
+    const getInstPriority = (inst: InstrumentId): number => {
+      if (inst === 'kick') return 0;
+      if (inst === 'snare') return 1;
+      if (inst === 'clap') return 2;
+      if (inst === 'closedHat') return 3;
+      if (inst === 'openHat') return 4;
+      return 5;
+    };
+
+    allPlanned.sort((a, b) => {
+      const priA = getInstPriority(a.inst);
+      const priB = getInstPriority(b.inst);
+      if (priA !== priB) return priA - priB;
+      return b.velocity - a.velocity;
+    });
+
+    // Clear plannedFills
+    instruments.forEach(inst => plannedFills[inst].clear());
+
+    // Write back only the allowed ones
+    allPlanned.slice(0, maxEvents).forEach(note => {
+      plannedFills[note.inst].set(note.stepIdx, note.velocity);
+    });
+  }
+
+  // Apply the collected fills to the output grid, keeping the original offsets if applicable
   instruments.forEach(inst => {
     for (let i = targetStart; i < targetEnd; i++) {
       const originalStep = grid[inst][i];
@@ -448,10 +529,11 @@ export const applyBarVariation = (
               changed++;
             }
           } else {
-            // Add a ghost note
-            if (inst === 'closedHat' && rnd.next() < prob * 0.7) {
+            // Add a ghost note - only on natural steps!
+            const isNaturalStep = (i % 2 === 0);
+            if (inst === 'closedHat' && isNaturalStep && rnd.next() < prob * 0.5) {
               step.active = true;
-              step.velocity = rnd.nextInt(55, 80);
+              step.velocity = rnd.nextInt(50, 70); // weak hat range
               step.offset = 0;
               changed++;
             }
@@ -493,7 +575,7 @@ export const applyBarVariation = (
         if (inst === 'closedHat' || inst === 'openHat') {
           const prob = inst === 'closedHat' ? changeProbClosedHat * 1.2 : changeProbOpenHat * 1.2;
           if (step.active) {
-            if (rnd.next() < prob * 0.4) {
+            if (rnd.next() < prob * 0.3) { // Reduced deactivation probability
               step.active = false;
               step.velocity = 100;
               step.offset = 0;
@@ -502,32 +584,60 @@ export const applyBarVariation = (
               step.velocity = clampVelocity(step.velocity + velChange);
             }
           } else {
-            if (rnd.next() < prob * 0.8) {
+            // Only add hat on natural steps (even steps)
+            if (rnd.next() < prob * 0.6 && (i % 2 === 0)) {
               step.active = true;
-              step.velocity = rnd.nextInt(65, 90);
+              step.velocity = rnd.nextInt(55, 80);
               step.offset = 0;
             }
           }
         } else {
           // Keep core backbeat solid
           if (!isCoreStep(inst, i)) {
+            // Additional protection for genre-specific core steps
+            if (genre === 'edm' && inst === 'kick') continue; // EDM 4-on-the-floor kick must not be mutated
+            if (genre === 'reggaeton' && (inst === 'kick' || inst === 'snare' || inst === 'clap')) {
+              const localIdx = i % 16;
+              if (inst === 'kick' && [0, 3, 8, 11].includes(localIdx)) continue;
+              if ((inst === 'snare' || inst === 'clap') && [4, 7, 12, 15].includes(localIdx)) continue;
+            }
+            if (genre === 'ballad' && (inst === 'kick' || inst === 'snare')) {
+              if (step.active) continue; // Ballad has sparse structure, do not delete active kick/snare
+            }
+
             if (step.active) {
               if (rnd.next() < changeProbSecondary) {
-                if (rnd.next() < 0.4) {
+                // Delete notes very selectively
+                if (rnd.next() < 0.25) {
                   step.active = false;
                   step.velocity = 100;
                   step.offset = 0;
                 } else {
                   // Make it a ghost note
-                  step.velocity = rnd.nextInt(30, 48);
+                  step.velocity = rnd.nextInt(25, 48); // ghost range (25-50)
                 }
               }
             } else {
-              // Add secondary syncopations (mostly kick or ghost snare)
-              if (rnd.next() < changeProbSecondary * 0.6) {
-                step.active = true;
-                step.velocity = inst === 'kick' ? rnd.nextInt(85, 105) : rnd.nextInt(32, 50);
-                step.offset = 0;
+              // Add secondary syncopations (mostly kick or ghost snare) at natural locations!
+              const localIdx = i % 16;
+              if (inst === 'kick' && [2, 6, 10, 14].includes(localIdx)) {
+                if (rnd.next() < changeProbSecondary * 0.4) {
+                  step.active = true;
+                  step.velocity = rnd.nextInt(85, 105);
+                  step.offset = 0;
+                }
+              } else if (inst === 'snare' && [7, 11, 13, 15].includes(localIdx)) {
+                if (rnd.next() < changeProbSecondary * 0.6) {
+                  step.active = true;
+                  step.velocity = rnd.nextInt(25, 48); // ghost snare!
+                  step.offset = 0;
+                }
+              } else if (inst === 'clap' && genre !== 'funk' && genre !== 'ballad' && genre !== 'hiphop') {
+                if (rnd.next() < changeProbSecondary * 0.2) {
+                  step.active = true;
+                  step.velocity = rnd.nextInt(80, 105);
+                  step.offset = 0;
+                }
               }
             }
           }
@@ -547,6 +657,48 @@ export const applyBarVariation = (
 
   // 2. Ensure Bar 2 has a visible change relative to the original grid
   output = ensureVisibleBar2Mutation(grid, output, rnd);
+
+  // 3. Print development-only visible changes summary per bar
+  if (process.env.NODE_ENV === 'development') {
+    const barChanges = [0, 0, 0, 0];
+    let totalChanged = 0;
+
+    for (let bar = 0; bar < 4; bar++) {
+      const start = bar * 16;
+      const end = start + 16;
+      let barChangeCount = 0;
+
+      instruments.forEach(inst => {
+        for (let i = start; i < end; i++) {
+          const originalStep = grid[inst]?.[i];
+          const mutatedStep = output[inst]?.[i];
+          if (originalStep && mutatedStep) {
+            const activeChanged = originalStep.active !== mutatedStep.active;
+            const velocityChanged = originalStep.active && mutatedStep.active && (Math.abs(originalStep.velocity - mutatedStep.velocity) >= 5);
+            const offsetChanged = originalStep.active && mutatedStep.active && (originalStep.offset !== mutatedStep.offset);
+
+            if (activeChanged || velocityChanged || offsetChanged) {
+              barChangeCount++;
+            }
+          }
+        }
+      });
+
+      barChanges[bar] = barChangeCount;
+      totalChanged += barChangeCount;
+    }
+
+    console.log('=== BAR VARIATION CHANGE SUMMARY ===');
+    console.log(`BAR 1 VISIBLE CHANGE COUNT: ${barChanges[0]}`);
+    console.log(`BAR 2 VISIBLE CHANGE COUNT: ${barChanges[1]}`);
+    console.log(`BAR 3 VISIBLE CHANGE COUNT: ${barChanges[2]}`);
+    console.log(`BAR 4 VISIBLE CHANGE COUNT: ${barChanges[3]}`);
+    console.log(`TOTAL VARIATION CHANGES: ${totalChanged}`);
+
+    if (totalChanged > 25) {
+      console.warn(`[WARNING] High variation change count detected (${totalChanged}). Original groove may feel disjointed.`);
+    }
+  }
 
   return output;
 };
