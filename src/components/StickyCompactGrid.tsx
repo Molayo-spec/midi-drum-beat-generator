@@ -9,7 +9,12 @@ export interface StickyCompactGridProps {
   currentBar: number;
   currentStep: number | null;
   isPlaying: boolean;
+  bpm: number;
   onBarChange: (barIdx: number) => void;
+  onTogglePlayback: () => void;
+  onSavePattern: () => void;
+  onLoadPattern: () => void;
+  onBpmChange: (bpm: number) => void;
 }
 
 export default function StickyCompactGrid({
@@ -18,7 +23,12 @@ export default function StickyCompactGrid({
   currentBar,
   currentStep,
   isPlaying,
-  onBarChange
+  bpm,
+  onBarChange,
+  onTogglePlayback,
+  onSavePattern,
+  onLoadPattern,
+  onBpmChange
 }: StickyCompactGridProps) {
   const startIdx = currentBar * 16;
   const totalBars = Math.ceil(patternLength / 16);
@@ -101,6 +111,86 @@ export default function StickyCompactGrid({
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* Center: Mini Transport, Checkpoint & BPM Controls */}
+        <div className="flex items-center gap-2 bg-slate-900/40 px-2 py-1 rounded-xl border border-slate-800/60 mx-1 shrink-0">
+          {/* Play/Stop */}
+          <button
+            onClick={onTogglePlayback}
+            className={`flex items-center justify-center w-7 h-7 rounded-lg transition-all shrink-0 ${
+              isPlaying
+                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                : 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 hover:bg-indigo-600/35'
+            }`}
+            title={isPlaying ? 'Stop Playback' : 'Start Playback'}
+          >
+            {isPlaying ? (
+              <span className="w-2.5 h-2.5 bg-amber-450 rounded-sm" />
+            ) : (
+              <span className="border-t-[5px] border-t-transparent border-b-[5px] border-b-transparent border-l-[8px] border-l-indigo-400 ml-0.5" />
+            )}
+          </button>
+
+          <span className="h-4 w-px bg-slate-800 shrink-0" />
+
+          {/* Save/Load Checkpoints */}
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={onSavePattern}
+              className="px-1.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700/40 text-[9px] font-bold text-slate-300 transition-all"
+              title="Save Checkpoint"
+            >
+              Save
+            </button>
+            <button
+              onClick={onLoadPattern}
+              className="px-1.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700/40 text-[9px] font-bold text-slate-300 transition-all"
+              title="Load Checkpoint"
+            >
+              Load
+            </button>
+          </div>
+
+          <span className="h-4 w-px bg-slate-800 shrink-0" />
+
+          {/* BPM Mini Control */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[9px] font-extrabold text-slate-500 tracking-wider hidden xs:inline">BPM</span>
+
+            {/* Range Slider for small devices and up */}
+            <input
+              type="range"
+              min="60"
+              max="200"
+              value={bpm}
+              onChange={(e) => onBpmChange(parseInt(e.target.value, 10))}
+              className="w-12 sm:w-20 h-1 rounded bg-slate-800 appearance-none cursor-pointer accent-indigo-500 hidden sm:block"
+            />
+
+            {/* Number incrementers for mobile view */}
+            <div className="flex items-center gap-1 sm:hidden">
+              <button
+                onClick={() => onBpmChange(Math.max(60, bpm - 1))}
+                className="w-4 h-4 flex items-center justify-center bg-slate-850 hover:bg-slate-750 text-slate-400 rounded text-[9px] font-bold"
+              >
+                -
+              </button>
+              <span className="text-[10px] font-mono font-bold text-indigo-400 w-7 text-center">
+                {bpm}
+              </span>
+              <button
+                onClick={() => onBpmChange(Math.min(200, bpm + 1))}
+                className="w-4 h-4 flex items-center justify-center bg-slate-850 hover:bg-slate-750 text-slate-400 rounded text-[9px] font-bold"
+              >
+                +
+              </button>
+            </div>
+
+            <span className="text-[10px] font-mono font-bold text-indigo-400 w-7 text-right hidden sm:inline">
+              {bpm}
+            </span>
           </div>
         </div>
 

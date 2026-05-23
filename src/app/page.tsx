@@ -839,7 +839,12 @@ export default function Home() {
           currentBar={currentBar}
           currentStep={currentStep}
           isPlaying={isPlaying}
+          bpm={bpm}
           onBarChange={setCurrentBar}
+          onTogglePlayback={handlePlayToggle}
+          onSavePattern={handleSavePattern}
+          onLoadPattern={handleLoadPattern}
+          onBpmChange={setBpm}
         />
 
         {/* Header Title Section */}
