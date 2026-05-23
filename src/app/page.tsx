@@ -18,6 +18,7 @@ import {
 } from '@/utils/groove';
 import DrumGrid from '@/components/DrumGrid';
 import ControlPanel from '@/components/ControlPanel';
+import StickyCompactGrid from '@/components/StickyCompactGrid';
 import { Sparkles, Music, HelpCircle, ArrowRight } from 'lucide-react';
 
 /**
@@ -783,8 +784,18 @@ export default function Home() {
       <div className="pointer-events-none absolute bottom-0 left-1/4 h-[500px] w-[500px] rounded-full bg-indigo-900/5 blur-3xl" />
 
       {/* Main Container */}
-      <main className="mx-auto max-w-6xl px-4 pt-10 md:px-6 md:pt-16">
+      <main className="mx-auto max-w-6xl px-4 pt-20 md:px-6 md:pt-28">
         
+        {/* Sticky Compact Grid Floating Preview */}
+        <StickyCompactGrid
+          grid={grid}
+          patternLength={patternLength}
+          currentBar={currentBar}
+          currentStep={currentStep}
+          isPlaying={isPlaying}
+          onBarChange={setCurrentBar}
+        />
+
         {/* Header Title Section */}
         <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
