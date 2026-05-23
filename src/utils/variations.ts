@@ -278,7 +278,6 @@ export const ensureVisibleBar2Mutation = (
   };
 
   let count = getVisibleChangeCount(output);
-  console.log("BAR 2 VISIBLE CHANGE COUNT:", count);
 
   if (count === 0) {
     // 1. Find inactive closedHats in Bar 2
@@ -347,6 +346,8 @@ export const ensureVisibleBar2Mutation = (
       console.error("ERROR: Fallback applied, but BAR 2 VISIBLE CHANGE COUNT is still 0!");
     }
   }
+
+  console.log("BAR 2 VISIBLE CHANGE COUNT:", count);
 
   return output;
 };
