@@ -271,9 +271,11 @@ export const applyBarVariation = (
     return false;
   };
 
-  const applyWeakVariation = (barIdx: number) => {
+  const applyWeakVariation = (barIdx: number, limitSteps: number = 16) => {
     const startStep = barIdx * 16;
-    const endStep = startStep + 16;
+    const endStep = startStep + limitSteps;
+    let changed = 0;
+
     instruments.forEach(inst => {
       for (let i = startStep; i < endStep; i++) {
         const step = output[inst][i];
@@ -281,18 +283,56 @@ export const applyBarVariation = (
 
         if (inst === 'closedHat' || inst === 'openHat') {
           if (step.active) {
+            const originalVel = step.velocity;
             const velChange = rnd.nextInt(-10, 10);
-            step.velocity = clampVelocity(step.velocity + velChange);
+            const newVel = clampVelocity(originalVel + velChange);
+            if (newVel !== originalVel) {
+              step.velocity = newVel;
+              changed++;
+            }
           } else {
             if (inst === 'closedHat' && rnd.next() < 0.15) {
               step.active = true;
               step.velocity = rnd.nextInt(70, 95);
               step.offset = 0;
+              changed++;
             }
           }
         }
       }
     });
+
+    if (changed === 0) {
+      // Apply deterministic fallback mutation to a closedHat in the target range
+      const chosenStepIdx = rnd.nextInt(startStep, endStep - 1);
+      const step = output['closedHat'][chosenStepIdx];
+      if (step) {
+        if (!step.active) {
+          output['closedHat'][chosenStepIdx] = {
+            active: true,
+            velocity: rnd.nextInt(65, 75),
+            offset: 0
+          };
+        } else {
+          const originalVel = step.velocity;
+          let velChange = rnd.nextInt(1, 10);
+          if (rnd.next() < 0.5) velChange = -velChange;
+
+          let newVel = clampVelocity(originalVel + velChange);
+          if (newVel === originalVel) {
+            newVel = clampVelocity(originalVel - velChange);
+          }
+          if (newVel === originalVel) {
+            newVel = originalVel >= 64 ? originalVel - 10 : originalVel + 10;
+          }
+
+          output['closedHat'][chosenStepIdx] = {
+            ...step,
+            velocity: newVel
+          };
+        }
+      }
+    }
   };
 
   const applyMediumVariation = (barIdx: number) => {
@@ -350,30 +390,7 @@ export const applyBarVariation = (
   } else if (patternLength === 64) {
     applyWeakVariation(1);
     applyMediumVariation(2);
-
-    // Bar 4: temporal isolation. Variation only on steps 1-12 (global indices startStep to startStep+11)
-    const barIdx = 3;
-    const startStep = barIdx * 16;
-    const endStep = startStep + 12;
-    instruments.forEach(inst => {
-      for (let i = startStep; i < endStep; i++) {
-        const step = output[inst][i];
-        if (!step) continue;
-
-        if (inst === 'closedHat' || inst === 'openHat') {
-          if (step.active) {
-            const velChange = rnd.nextInt(-10, 10);
-            step.velocity = clampVelocity(step.velocity + velChange);
-          } else {
-            if (inst === 'closedHat' && rnd.next() < 0.15) {
-              step.active = true;
-              step.velocity = rnd.nextInt(70, 95);
-              step.offset = 0;
-            }
-          }
-        }
-      }
-    });
+    applyWeakVariation(3, 12);
   }
 
   return output;
