@@ -278,6 +278,9 @@ export const applyBarVariation = (
 
     instruments.forEach(inst => {
       for (let i = startStep; i < endStep; i++) {
+        // Protect Bar 4 steps 60-63
+        if (barIdx === 3 && i >= 60) continue;
+
         const step = output[inst][i];
         if (!step) continue;
 
@@ -391,6 +394,54 @@ export const applyBarVariation = (
     applyWeakVariation(1);
     applyMediumVariation(2);
     applyWeakVariation(3, 12);
+  }
+
+  // 4. Ensure Bar 2 (steps 16-31) has at least 1 mutation comparing with the original grid
+  let bar2ChangedCount = 0;
+  const bar2Start = 16;
+  const bar2End = 32;
+
+  instruments.forEach(inst => {
+    for (let i = bar2Start; i < bar2End; i++) {
+      const originalStep = grid[inst]?.[i];
+      const resultStep = output[inst]?.[i];
+      if (originalStep && resultStep) {
+        if (
+          originalStep.active !== resultStep.active ||
+          originalStep.velocity !== resultStep.velocity
+        ) {
+          bar2ChangedCount++;
+        }
+      }
+    }
+  });
+
+  if (bar2ChangedCount === 0) {
+    const chosenStepIdx = rnd.nextInt(bar2Start, bar2End - 1);
+    const step = output['closedHat']?.[chosenStepIdx];
+    if (step) {
+      if (!step.active) {
+        output['closedHat'][chosenStepIdx] = {
+          active: true,
+          velocity: 70,
+          offset: 0
+        };
+      } else {
+        const originalVel = step.velocity;
+        let newVel = clampVelocity(originalVel + 10);
+        if (newVel === originalVel) {
+          newVel = clampVelocity(originalVel - 10);
+        }
+        if (newVel === originalVel) {
+          newVel = originalVel >= 64 ? originalVel - 10 : originalVel + 10;
+        }
+
+        output['closedHat'][chosenStepIdx] = {
+          ...step,
+          velocity: newVel
+        };
+      }
+    }
   }
 
   return output;

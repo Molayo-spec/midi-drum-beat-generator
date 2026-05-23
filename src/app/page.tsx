@@ -435,6 +435,13 @@ export default function Home() {
     } else {
       console.log('No steps were changed.');
     }
+
+    if (action === 'Apply Bar Variation') {
+      const hasBar2Diff = diffs.some(item => item.bar === 2);
+      if (!hasBar2Diff) {
+        console.warn('WARNING: Apply Bar Variation executed, but NO changes were detected in Bar 2 (steps 17-32).');
+      }
+    }
   };
 
   const handleApplyBarVariation = () => {
