@@ -4,6 +4,7 @@ import React from 'react';
 import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download, Clock } from 'lucide-react';
 import { PRESETS } from '@/utils/presets';
 import { GroovePresetId } from '@/utils/groove';
+import BeatBuilderWorkflow from './BeatBuilderWorkflow';
 
 interface ControlPanelProps {
   bpm: number;
@@ -57,6 +58,17 @@ interface ControlPanelProps {
   onApplyGroovePreset: (presetId: GroovePresetId) => void;
   onApplyLaidBackGroove: () => void;
   onApplyPushGroove: () => void;
+
+  // Quick Beat Flow States
+  completedSteps: {
+    preset: boolean;
+    groove: boolean;
+    variation: boolean;
+    fill: boolean;
+    export: boolean;
+  };
+  lastExportPassed: boolean | null;
+  appliedTimingLabel: string;
 }
 
 export default function ControlPanel({
@@ -95,8 +107,14 @@ export default function ControlPanel({
   onResetTiming,
   onApplyGroovePreset,
   onApplyLaidBackGroove,
-  onApplyPushGroove
+  onApplyPushGroove,
+  completedSteps,
+  lastExportPassed,
+  appliedTimingLabel
 }: ControlPanelProps) {
+  const selectedPreset = PRESETS.find((p) => p.id === selectedPresetId);
+  const selectedPresetName = selectedPreset ? selectedPreset.name : undefined;
+
   return (
     <div className="flex flex-col gap-6 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5 backdrop-blur-xl md:p-6">
 
@@ -266,6 +284,18 @@ export default function ControlPanel({
         </div>
 
       </div>
+
+      <hr className="border-slate-800/60" />
+
+      {/* Beat Builder Workflow Wizard */}
+      <BeatBuilderWorkflow
+        selectedPresetId={selectedPresetId}
+        selectedPresetName={selectedPresetName}
+        patternLength={patternLength}
+        appliedTimingLabel={appliedTimingLabel}
+        completedSteps={completedSteps}
+        lastExportPassed={lastExportPassed}
+      />
 
       <hr className="border-slate-800/60" />
 

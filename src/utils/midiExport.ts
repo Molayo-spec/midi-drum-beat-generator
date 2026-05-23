@@ -21,7 +21,8 @@ export const toMidiWriterVelocity = (rawVelocity: number): number => {
  * @param bpm Beats Per Minute (tempo)
  * @param selectedPresetId ID of the currently selected preset, or 'custom'
  */
-export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: string): void {
+export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: string): boolean {
+  let validationPassed = true;
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tracks: any[] = [];
@@ -157,7 +158,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
       // Sort expected events by expectedTick, then note number for easier comparison
       expectedEvents.sort((a, b) => a.expectedTick - b.expectedTick || a.midiNote - b.midiNote);
 
-      let validationPassed = true;
+      validationPassed = true;
       let actualEventCount = 0;
 
       interface MismatchItem {
@@ -344,6 +345,7 @@ export function exportToMidi(grid: DrumGrid, bpm: number, selectedPresetId: stri
     // Cleanup
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    return validationPassed;
   } catch (error) {
     console.error('MIDI export failed:', error);
     throw error; // Re-throw to show error toast in UI

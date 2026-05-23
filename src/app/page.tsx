@@ -66,6 +66,14 @@ export default function Home() {
   const [currentBar, setCurrentBar] = useState(0);
   const [copiedBarData, setCopiedBarData] = useState<Record<InstrumentId, Step[]> | null>(null);
   const [appliedTimingLabel, setAppliedTimingLabel] = useState('Standard (Clean)');
+  const [completedSteps, setCompletedSteps] = useState({
+    preset: false,
+    groove: false,
+    variation: false,
+    fill: false,
+    export: false,
+  });
+  const [lastExportPassed, setLastExportPassed] = useState<boolean | null>(null);
 
   // Manual Storage State & Feedback Toast
   const [hasSavedPattern, setHasSavedPattern] = useState(false);
@@ -181,6 +189,14 @@ export default function Home() {
       setGrid(createEmptyGrid(patternLength));
       setSelectedPresetId('');
       setAppliedTimingLabel('Standard (Clean)');
+      setCompletedSteps({
+        preset: false,
+        groove: false,
+        variation: false,
+        fill: false,
+        export: false,
+      });
+      setLastExportPassed(null);
       showToast('그리드를 초기화했습니다.', 'info');
     }
   };
@@ -218,6 +234,14 @@ export default function Home() {
         const maxBars = Math.ceil(restoredLength / 16);
         const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
         setCurrentBar(restoredBar);
+        setCompletedSteps({
+          preset: false,
+          groove: false,
+          variation: false,
+          fill: false,
+          export: false,
+        });
+        setLastExportPassed(null);
 
         showToast('저장된 비트 패턴을 성공적으로 불러왔습니다!', 'success');
       } catch (e) {
@@ -247,6 +271,14 @@ export default function Home() {
       setSwingAmount(0);
       setDensityFactor(0);
       setAppliedTimingLabel('Standard (Clean)');
+      setCompletedSteps({
+        preset: true,
+        groove: false,
+        variation: false,
+        fill: false,
+        export: false,
+      });
+      setLastExportPassed(null);
 
       showToast('수동 저장 데이터를 삭제하고 기본 프리셋(Hip-hop)으로 초기화했습니다.', 'info');
     }
@@ -254,10 +286,16 @@ export default function Home() {
 
   const handleExportMidi = () => {
     try {
-      exportToMidi(grid, bpm, selectedPresetId);
+      const success = exportToMidi(grid, bpm, selectedPresetId);
+      setLastExportPassed(success);
+      setCompletedSteps(prev => ({
+        ...prev,
+        export: true,
+      }));
       showToast('MIDI file exported', 'success');
     } catch (e) {
       console.error('MIDI export error:', e);
+      setLastExportPassed(false);
       showToast('MIDI export failed', 'error');
     }
   };
@@ -368,6 +406,14 @@ export default function Home() {
     setGrid(newGrid);
     setBpm(preset.recommendedTempo);
     setAppliedTimingLabel('Standard (Clean)');
+    setCompletedSteps({
+      preset: true,
+      groove: false,
+      variation: false,
+      fill: false,
+      export: false,
+    });
+    setLastExportPassed(null);
     showToast(`"${preset.name}" 프리셋이 적용되었습니다.`, 'success');
 
     // Option 1: Dev-only console.table output of active steps with velocities after Preset Apply
@@ -496,6 +542,11 @@ export default function Home() {
       logGridDiff('Apply Bar Variation', prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      variation: true,
+      export: false,
+    }));
     showToast('마디별 변형(Bar Variation)을 적용했습니다.', 'success');
   };
 
@@ -505,6 +556,11 @@ export default function Home() {
       logGridDiff('Apply Fill', prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      fill: true,
+      export: false,
+    }));
     showToast('드럼 필(Drum Fill)을 적용했습니다.', 'success');
   };
 
@@ -594,6 +650,11 @@ export default function Home() {
         logTimingDiff(`Apply Swing: ${label}`, prev, nextGrid);
         return nextGrid;
       });
+      setCompletedSteps(prev => ({
+        ...prev,
+        groove: true,
+        export: false,
+      }));
       showToast(`Swing(${swingTicks} ticks)을 적용했습니다.`, 'success');
     } else {
       setAppliedTimingLabel(`Basic: Swing (${swingAmount}%)`);
@@ -602,6 +663,11 @@ export default function Home() {
         logTimingDiff('Apply Swing (Slider)', prev, nextGrid);
         return nextGrid;
       });
+      setCompletedSteps(prev => ({
+        ...prev,
+        groove: true,
+        export: false,
+      }));
       showToast(`Swing 강도(${swingAmount}%)를 비트에 적용했습니다.`, 'success');
     }
   };
@@ -613,6 +679,11 @@ export default function Home() {
       logTimingDiff('Apply Humanize Timing', prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      groove: true,
+      export: false,
+    }));
     showToast('Humanize Timing을 적용했습니다.', 'success');
   };
 
@@ -623,6 +694,11 @@ export default function Home() {
       logTimingDiff('Reset Timing', prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      groove: true,
+      export: false,
+    }));
     showToast('모든 타이밍 오프셋을 초기화했습니다.', 'info');
   };
 
@@ -633,6 +709,11 @@ export default function Home() {
       logTimingDiff('Apply Laid-back Groove', prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      groove: true,
+      export: false,
+    }));
     showToast('Laid-back Groove를 적용했습니다.', 'success');
   };
 
@@ -643,6 +724,11 @@ export default function Home() {
       logTimingDiff('Apply Push Groove', prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      groove: true,
+      export: false,
+    }));
     showToast('Push Groove를 적용했습니다.', 'success');
   };
 
@@ -663,6 +749,11 @@ export default function Home() {
       logTimingDiff(`Apply Groove: ${label}`, prev, nextGrid);
       return nextGrid;
     });
+    setCompletedSteps(prev => ({
+      ...prev,
+      groove: true,
+      export: false,
+    }));
     showToast(`Groove Preset "${presetId}"을 적용했습니다.`, 'success');
   };
 
@@ -774,6 +865,9 @@ export default function Home() {
             onApplyGroovePreset={handleApplyGroovePreset}
             onApplyLaidBackGroove={handleApplyLaidBackGroove}
             onApplyPushGroove={handleApplyPushGroove}
+            completedSteps={completedSteps}
+            lastExportPassed={lastExportPassed}
+            appliedTimingLabel={appliedTimingLabel}
           />
 
           {/* Informational Section (Korean instructions) */}
