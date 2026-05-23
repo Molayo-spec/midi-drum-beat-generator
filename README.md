@@ -18,7 +18,8 @@ AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드
   - 사용자의 API 키 입력을 일절 받지 않으며 외부 연동을 배제해 보안 위협이 전무합니다.
 - **결정론적 규칙 변주 엔진 (Deterministic Variation Engine)**:
   - 수학적으로 설계된 시드(Seed) 기반 난수 발생기를 사용하여, 동일한 시드와 원본 비트가 주어지면 언제 어디서나 100% 재현 가능한 드럼 변형 패턴을 만듭니다.
-  - `Humanize`, `Add Fills`, `Simplify`, `Randomize`, `Swing`, `Density` 총 6가지 스마트 변주(Smart Variations) 제공하며, 확장된 패턴 길이(32/64 steps)에 맞춰 자동으로 비례 대응합니다. (특히 Fills는 항상 전체 마디 끝자락에 정확히 위치하게 됨)
+  - `Humanize`, `Apply Fill`, `Simplify`, `Randomize`, `Swing`, `Density`, `Apply Bar Variation` 등 스마트 변주(Smart Variations)를 제공합니다.
+  - 특히 **Apply Bar Variation**은 16 steps 이외의 확장된 마디 영역에 변형을 적용하며, Bar 2에서도 최소 1개 이상의 가시적 변화가 나타나도록 보장합니다. 또한 64 steps Bar 4의 마지막 4 steps는 드럼 필 영역으로 보존(Temporal Isolation)됩니다.
 - **이중화된 브라우저 저장소 (Draft & Checkpoint Storage)**:
   - **Draft (실시간 자동 저장)**: 조작 시마다 임시 보관함에 실시간 동기화되어 새로고침 시 최종 상태(설정한 패턴 길이 포함) 복원.
   - **Checkpoint (수동 영구 저장)**: 마음에 드는 그루브 완성 시 `Save Pattern`으로 원하는 시점의 상태를 안전하게 영구 저장 및 복원.
