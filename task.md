@@ -1,15 +1,20 @@
-# Task List - DrumGrid Velocity Visual Feedback
+# Task List - Stability & Abuse QA
 
-- [x] Implementation
-  - [x] Add translation keys for instruments and tooltip details to `src/utils/i18n.ts`
-  - [x] Modify active cell styling in `src/components/DrumGrid.tsx` (background opacity & glow mapping)
-  - [x] Add native hover title tooltip to cells in `src/components/DrumGrid.tsx`
-  - [x] Add bottom velocity mini-bar to active cells in `src/components/DrumGrid.tsx`
-  - [x] Add top-right offset indicator dot to active cells in `src/components/DrumGrid.tsx`
-- [x] Verification and Validation
-  - [x] Run `npm run lint` and verify 0 issues
-  - [x] Run `npm run build` and verify successful production build
-  - [x] Check for spaces/syntax errors with `git diff --check`
-  - [x] Verify MIDI Export validation still passes
-  - [x] Check presets (EDM, Funk, Ballad) and confirm visuals/tooltips are correct
-- [x] Final Walkthrough & Reporting
+- [x] Inspection & Fixing
+  - [x] Merge duplicate client mount useEffects in `src/app/page.tsx`
+  - [x] Implement safe `safeStorage` wrapper with try-catch and SSR guards
+  - [x] Secure BPM updates with integer clamping
+  - [x] Prevent Transport Abuse race conditions by querying engine state synchronously
+  - [x] Add guard and error toast for empty manual saved pattern loading
+- [x] Abuse QA
+  - [x] Transport Abuse testing
+  - [x] BPM Abuse testing
+  - [x] Pattern Length transition checks
+  - [x] Variation & Preset consecutive clicks
+  - [x] Grid Editing click/drag pointer-events checks
+  - [x] Safe fallback for missing local storage values
+- [x] Verification
+  - [x] Run lint checks
+  - [x] Confirm production build success
+  - [x] Verify no trailing whitespaces
+  - [x] Confirm MIDI export validation passes

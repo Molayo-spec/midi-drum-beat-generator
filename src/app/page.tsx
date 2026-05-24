@@ -22,6 +22,37 @@ import ControlPanel from '@/components/ControlPanel';
 import StickyCompactGrid from '@/components/StickyCompactGrid';
 import { Sparkles, Music, HelpCircle, ArrowRight } from 'lucide-react';
 
+const safeStorage = {
+  getItem(key: string): string | null {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return localStorage.getItem(key);
+      }
+    } catch (e) {
+      console.warn(`localStorage read failed for key "${key}":`, e);
+    }
+    return null;
+  },
+  setItem(key: string, value: string): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem(key, value);
+      }
+    } catch (e) {
+      console.warn(`localStorage write failed for key "${key}":`, e);
+    }
+  },
+  removeItem(key: string): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.removeItem(key);
+      }
+    } catch (e) {
+      console.warn(`localStorage remove failed for key "${key}":`, e);
+    }
+  }
+};
+
 /**
  * Sanitizes and upgrades old or legacy drum grid storage schemas.
  * Ensures the timing offsets exist and are properly clamped.
@@ -92,32 +123,89 @@ export default function Home() {
 
   const audioEngineRef = useRef<AudioEngine | null>(null);
 
-  // Load saved settings (volume, kit, language) on mount
+  // Load saved settings and initialize on client mount
   useEffect(() => {
-    if (mounted) {
-      const savedVolume = localStorage.getItem('midi_drum_preview_volume');
-      const savedKit = localStorage.getItem('midi_drum_preview_kit');
-      const savedLanguage = localStorage.getItem('midi_drum_language');
+    /* eslint-disable react-hooks/set-state-in-effect */
+    // 1. Initialize Audio Engine once
+    const engine = new AudioEngine();
+    audioEngineRef.current = engine;
 
-      if (savedVolume !== null) {
-        const vol = parseInt(savedVolume, 10);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+    // 2. Load basic settings (volume, kit, language)
+    const savedVolume = safeStorage.getItem('midi_drum_preview_volume');
+    const savedKit = safeStorage.getItem('midi_drum_preview_kit');
+    const savedLanguage = safeStorage.getItem('midi_drum_language');
+
+    if (savedVolume !== null) {
+      const vol = parseInt(savedVolume, 10);
+      if (!isNaN(vol)) {
         setPreviewVolume(vol);
-        if (audioEngineRef.current) {
-          audioEngineRef.current.setVolume(vol);
-        }
-      }
-      if (savedKit === 'clean' || savedKit === 'punchy') {
-        setPreviewKit(savedKit);
-        if (audioEngineRef.current) {
-          audioEngineRef.current.setKit(savedKit);
-        }
-      }
-      if (savedLanguage === 'ko' || savedLanguage === 'en') {
-        setLang(savedLanguage);
+        engine.setVolume(vol);
       }
     }
-  }, [mounted]);
+    if (savedKit === 'clean' || savedKit === 'punchy') {
+      setPreviewKit(savedKit);
+      engine.setKit(savedKit);
+    }
+    if (savedLanguage === 'ko' || savedLanguage === 'en') {
+      setLang(savedLanguage);
+    }
+
+    // 3. Check if manual save pattern exists
+    const savedPattern = safeStorage.getItem('midi_drum_beat_generator_saved_pattern');
+    if (savedPattern) {
+      setHasSavedPattern(true);
+    }
+
+    // 4. Load active draft state from localStorage on mount (fallback to legacy state key for seamless transition)
+    const savedDraft = safeStorage.getItem('midi_drum_beat_generator_draft') || safeStorage.getItem('midi_drum_beat_generator_state');
+    if (savedDraft) {
+      try {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.grid) setGrid(sanitizeGrid(parsed.grid));
+          if (parsed.bpm) {
+            const parsedBpm = Math.max(60, Math.min(200, Math.round(parsed.bpm) || 120));
+            setBpm(parsedBpm);
+          }
+          if (parsed.seed) setSeed(parsed.seed);
+          if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
+          if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
+          if (parsed.appliedTimingLabel) setAppliedTimingLabel(parsed.appliedTimingLabel);
+
+          // Restore selectedPresetId with safety check
+          if (parsed.selectedPresetId) {
+            const isValid = PRESETS.some(p => p.id === parsed.selectedPresetId);
+            setSelectedPresetId(isValid ? parsed.selectedPresetId : '');
+          } else {
+            setSelectedPresetId('');
+          }
+
+          // Restore patternLength or fallback to 16
+          const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
+          setPatternLength(restoredLength);
+
+          const maxBars = Math.ceil(restoredLength / 16);
+          const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
+          setCurrentBar(restoredBar);
+        }
+      } catch (e) {
+        console.error('Error parsing localStorage draft state:', e);
+      }
+    }
+
+    // 5. Initialize the auto-save display clock
+    const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+    setLastAutoSaveTime(timeStr);
+
+    // 6. Set mounted client side to render page content
+    setMounted(true);
+
+    return () => {
+      // Stop engine on unmount
+      engine.stop();
+    };
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   // Sync state changes with AudioEngine
   useEffect(() => {
@@ -129,18 +217,25 @@ export default function Home() {
 
   const handleLanguageChange = (newLang: Language) => {
     setLang(newLang);
-    localStorage.setItem('midi_drum_language', newLang);
+    safeStorage.setItem('midi_drum_language', newLang);
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseInt(e.target.value, 10);
-    setPreviewVolume(val);
-    localStorage.setItem('midi_drum_preview_volume', val.toString());
+    if (!isNaN(val)) {
+      setPreviewVolume(val);
+      safeStorage.setItem('midi_drum_preview_volume', val.toString());
+    }
   };
 
   const handleKitChange = (kit: 'clean' | 'punchy') => {
     setPreviewKit(kit);
-    localStorage.setItem('midi_drum_preview_kit', kit);
+    safeStorage.setItem('midi_drum_preview_kit', kit);
+  };
+
+  const handleBpmChange = (newBpm: number) => {
+    const clamped = Math.max(60, Math.min(200, Math.round(newBpm) || 120));
+    setBpm(clamped);
   };
 
   // Toast trigger helper
@@ -151,69 +246,11 @@ export default function Home() {
     return () => clearTimeout(timer);
   };
 
-  // Set mounted client side
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-    
-    // Initialize Audio Engine once
-    audioEngineRef.current = new AudioEngine();
-
-    // Check if manual save pattern exists
-    const savedPattern = localStorage.getItem('midi_drum_beat_generator_saved_pattern');
-    if (savedPattern) {
-      setHasSavedPattern(true);
-    }
-
-        // Load active draft state from localStorage on mount (fallback to legacy state key for seamless transition)
-    const savedDraft = localStorage.getItem('midi_drum_beat_generator_draft') || localStorage.getItem('midi_drum_beat_generator_state');
-    if (savedDraft) {
-      try {
-        const parsed = JSON.parse(savedDraft);
-        if (parsed.grid) setGrid(sanitizeGrid(parsed.grid));
-        if (parsed.bpm) setBpm(parsed.bpm);
-        if (parsed.seed) setSeed(parsed.seed);
-        if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
-        if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
-        if (parsed.appliedTimingLabel) setAppliedTimingLabel(parsed.appliedTimingLabel);
-        
-        // Restore selectedPresetId with safety check
-        if (parsed.selectedPresetId) {
-          const isValid = PRESETS.some(p => p.id === parsed.selectedPresetId);
-          setSelectedPresetId(isValid ? parsed.selectedPresetId : '');
-        } else {
-          setSelectedPresetId('');
-        }
-        
-        // Restore patternLength or fallback to 16
-        const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
-        setPatternLength(restoredLength);
-        
-        const maxBars = Math.ceil(restoredLength / 16);
-        const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
-        setCurrentBar(restoredBar);
-      } catch (e) {
-        console.error('Error parsing localStorage draft state:', e);
-      }
-    }
-
-    // Initialize the auto-save display clock
-    const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
-    setLastAutoSaveTime(timeStr);
-
-    return () => {
-      // Stop engine on unmount
-      if (audioEngineRef.current) {
-        audioEngineRef.current.stop();
-      }
-    };
-  }, []);
-
   // Auto-save active draft to localStorage on modifications
   useEffect(() => {
     if (mounted) {
       const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, appliedTimingLabel };
-      localStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
+      safeStorage.setItem('midi_drum_beat_generator_draft', JSON.stringify(stateToSave));
       
       const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -233,7 +270,7 @@ export default function Home() {
     const engine = audioEngineRef.current;
     if (!engine) return;
 
-    if (isPlaying) {
+    if (engine.getPlayingStatus()) {
       engine.stop();
       setIsPlaying(false);
       setCurrentStep(null);
@@ -265,46 +302,51 @@ export default function Home() {
   // Manual Storage Handlers
   const handleSavePattern = () => {
     const stateToSave = { grid, bpm, seed, swingAmount, densityFactor, selectedPresetId, patternLength, currentBar, appliedTimingLabel };
-    localStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
+    safeStorage.setItem('midi_drum_beat_generator_saved_pattern', JSON.stringify(stateToSave));
     setHasSavedPattern(true);
     showToast(lang === 'ko' ? '비트 패턴을 브라우저에 임시 저장했습니다! (체크포인트 생성)' : 'Beat pattern saved in this browser! (checkpoint created)', 'success');
   };
 
   const handleLoadPattern = () => {
-    const saved = localStorage.getItem('midi_drum_beat_generator_saved_pattern');
+    const saved = safeStorage.getItem('midi_drum_beat_generator_saved_pattern');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (parsed.grid) setGrid(sanitizeGrid(parsed.grid));
-        if (parsed.bpm) setBpm(parsed.bpm);
-        if (parsed.seed) setSeed(parsed.seed);
-        if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
-        if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
-        if (parsed.appliedTimingLabel) setAppliedTimingLabel(parsed.appliedTimingLabel);
-        
-        // Restore selectedPresetId with safety check
-        if (parsed.selectedPresetId) {
-          const isValid = PRESETS.some(p => p.id === parsed.selectedPresetId);
-          setSelectedPresetId(isValid ? parsed.selectedPresetId : '');
-        } else {
-          setSelectedPresetId('');
-        }
-        
-        const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
-        setPatternLength(restoredLength);
-        const maxBars = Math.ceil(restoredLength / 16);
-        const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
-        setCurrentBar(restoredBar);
-        setCompletedSteps({
-          preset: false,
-          groove: false,
-          variation: false,
-          fill: false,
-          export: false,
-        });
-        setLastExportPassed(null);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.grid) setGrid(sanitizeGrid(parsed.grid));
+          if (parsed.bpm) {
+            const parsedBpm = Math.max(60, Math.min(200, Math.round(parsed.bpm) || 120));
+            setBpm(parsedBpm);
+          }
+          if (parsed.seed) setSeed(parsed.seed);
+          if (parsed.swingAmount) setSwingAmount(parsed.swingAmount);
+          if (parsed.densityFactor) setDensityFactor(parsed.densityFactor);
+          if (parsed.appliedTimingLabel) setAppliedTimingLabel(parsed.appliedTimingLabel);
 
-        showToast(lang === 'ko' ? '저장된 비트 패턴을 성공적으로 불러왔습니다!' : 'Saved beat pattern loaded successfully!', 'success');
+          // Restore selectedPresetId with safety check
+          if (parsed.selectedPresetId) {
+            const isValid = PRESETS.some(p => p.id === parsed.selectedPresetId);
+            setSelectedPresetId(isValid ? parsed.selectedPresetId : '');
+          } else {
+            setSelectedPresetId('');
+          }
+
+          const restoredLength = parsed.patternLength || (parsed.grid?.kick?.length) || 16;
+          setPatternLength(restoredLength);
+          const maxBars = Math.ceil(restoredLength / 16);
+          const restoredBar = parsed.currentBar !== undefined && parsed.currentBar < maxBars ? parsed.currentBar : 0;
+          setCurrentBar(restoredBar);
+          setCompletedSteps({
+            preset: false,
+            groove: false,
+            variation: false,
+            fill: false,
+            export: false,
+          });
+          setLastExportPassed(null);
+
+          showToast(lang === 'ko' ? '저장된 비트 패턴을 성공적으로 불러왔습니다!' : 'Saved beat pattern loaded successfully!', 'success');
+        }
       } catch (e) {
         console.error('Error loading manual saved pattern:', e);
         showToast(lang === 'ko' ? '비트 패턴을 불러오는데 실패했습니다.' : 'Failed to load beat pattern.', 'error');
@@ -316,7 +358,7 @@ export default function Home() {
 
   const handleClearSave = () => {
     if (window.confirm(lang === 'ko' ? '정말로 임시 저장된 비트 패턴을 영구 삭제하고 기본 프리셋(Hip-hop) 상태로 되돌리시겠습니까?' : 'Are you sure you want to delete the saved pattern and reset to the default preset (Hip-hop)?')) {
-      localStorage.removeItem('midi_drum_beat_generator_saved_pattern');
+      safeStorage.removeItem('midi_drum_beat_generator_saved_pattern');
       setHasSavedPattern(false);
 
       // Reset to the default preset (Hip-hop)
@@ -867,7 +909,7 @@ export default function Home() {
           onTogglePlayback={handlePlayToggle}
           onSavePattern={handleSavePattern}
           onLoadPattern={handleLoadPattern}
-          onBpmChange={setBpm}
+          onBpmChange={handleBpmChange}
         />
 
         {/* Header Title Section */}
@@ -1043,7 +1085,7 @@ export default function Home() {
           {/* Controls & Variations Panel */}
           <ControlPanel
             bpm={bpm}
-            onBpmChange={setBpm}
+            onBpmChange={handleBpmChange}
             isPlaying={isPlaying}
             onPlayToggle={handlePlayToggle}
             onClear={handleClear}
