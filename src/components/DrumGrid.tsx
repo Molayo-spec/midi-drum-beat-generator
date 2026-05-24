@@ -5,11 +5,11 @@ import { Language, t } from '@/utils/i18n';
 
 const getInstrumentRgb = (id: InstrumentId): string => {
   switch (id) {
-    case 'kick': return '99, 102, 241';
-    case 'snare': return '244, 63, 94';
-    case 'closedHat': return '245, 158, 11';
-    case 'openHat': return '16, 185, 129';
-    case 'clap': return '6, 182, 212';
+    case 'kick': return '124, 132, 222';
+    case 'snare': return '229, 124, 144';
+    case 'closedHat': return '229, 169, 106';
+    case 'openHat': return '110, 190, 159';
+    case 'clap': return '98, 177, 194';
     default: return '255, 255, 255';
   }
 };
@@ -77,16 +77,16 @@ export default function DrumGrid({
   };
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 backdrop-blur-xl md:p-6">
+    <div className="w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1220] p-4 backdrop-blur-xl md:p-6">
       
       {/* Top Header Row (Always visible for Timing Feel badge & Step index descriptor) */}
-      <div className="mb-4 flex items-center justify-between border-b border-slate-800/40 pb-3 flex-wrap gap-3">
+      <div className="mb-4 flex items-center justify-between border-b border-white/[0.06] pb-3 flex-wrap gap-3">
         {/* Left Side: Switcher / Actions (if patternLength > 16) or title info */}
         <div className="flex items-center flex-wrap gap-3">
           {patternLength > 16 ? (
             <>
               {/* Bar Selector */}
-              <div className="flex items-center gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
+              <div className="flex items-center gap-1.5 bg-[#101726]/[0.6] p-1 rounded-xl border border-white/[0.08]">
                 {Array.from({ length: Math.ceil(patternLength / 16) }).map((_, barIdx) => {
                   const isActive = currentBar === barIdx;
                   const startStep = barIdx * 16 + 1;
@@ -97,8 +97,8 @@ export default function DrumGrid({
                       onClick={() => onBarChange(barIdx)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 ${
                         isActive
-                          ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                          ? 'bg-[#D8B56A]/[0.2] text-[#E7C98A] border border-[#D8B56A]/[0.25]'
+                          : 'text-[#9AA4B5] hover:text-[#E9EDF5] hover:bg-white/[0.04]'
                       }`}
                     >
                       {t('barLabel', lang)} {barIdx + 1} <span className="opacity-60 font-medium">({startStep}-{endStep})</span>
@@ -108,10 +108,10 @@ export default function DrumGrid({
               </div>
 
               {/* Bar Actions Toolkit */}
-              <div className="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800/80">
+              <div className="flex items-center gap-1 bg-[#101726]/[0.6] p-1 rounded-xl border border-white/[0.08]">
                 <button
                   onClick={onCopyBar}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-[#9AA4B5] hover:text-[#E9EDF5] hover:bg-white/[0.04] transition-all duration-200 flex items-center gap-1"
                   title="Copy current bar pattern"
                 >
                   <Copy size={13} />
@@ -123,7 +123,7 @@ export default function DrumGrid({
                   disabled={!hasCopiedBar}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 flex items-center gap-1 ${
                     hasCopiedBar
-                      ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 cursor-pointer'
+                      ? 'text-[#9AA4B5] hover:text-[#E9EDF5] hover:bg-white/[0.04] cursor-pointer'
                       : 'text-slate-600 cursor-not-allowed opacity-50'
                   }`}
                   title="Paste copied pattern to current bar"
@@ -134,14 +134,14 @@ export default function DrumGrid({
 
                 <button
                   onClick={onDuplicateBar1}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide text-[#9AA4B5] hover:text-[#E9EDF5] hover:bg-white/[0.04] transition-all duration-200 flex items-center gap-1"
                   title="Duplicate Bar 1 to all other bars"
                 >
                   <CopyPlus size={13} />
                   <span>{t('duplicateBar1', lang)}</span>
                 </button>
 
-                <div className="w-px h-4 bg-slate-800 mx-0.5" />
+                <div className="w-px h-4 bg-white/[0.08] mx-0.5" />
 
                 <button
                   onClick={onClearBar}
@@ -154,7 +154,7 @@ export default function DrumGrid({
               </div>
             </>
           ) : (
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-1.5">
+            <div className="text-xs font-bold text-[#9AA4B5] uppercase tracking-wider pl-1.5">
               {t('sequencerTitle', lang)}
             </div>
           )}
@@ -162,12 +162,12 @@ export default function DrumGrid({
 
         {/* Right Side: Groove/Timing badge & step details */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 bg-slate-950/60 border border-slate-800/80 px-3 py-1.5 rounded-xl">
-            <Clock size={12} className="text-indigo-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9AA4B5] bg-[#101726]/[0.6] border border-white/[0.08] px-3 py-1.5 rounded-xl">
+            <Clock size={12} className="text-[#E7C98A]" />
             <span>{t('grooveTiming', lang)}</span>
-            <span className="text-indigo-300 font-bold">{appliedTimingLabel}</span>
+            <span className="text-[#E7C98A] font-bold">{appliedTimingLabel}</span>
           </div>
-          <span className="text-xs font-medium text-slate-500 bg-slate-900/40 border border-slate-800/40 px-2.5 py-1.5 rounded-xl">
+          <span className="text-xs font-medium text-[#9AA4B5] bg-white/[0.02] border border-white/[0.06] px-2.5 py-1.5 rounded-xl">
             {t('viewingSteps', lang)}{startIdx + 1} - {startIdx + 16}{t('ofSteps', lang)}{patternLength}
           </span>
         </div>
@@ -238,11 +238,11 @@ export default function DrumGrid({
                 {/* Instrument Label button (Audition sound on click) */}
                 <button
                   onClick={() => onAudition(inst.id)}
-                  className="flex w-28 flex-shrink-0 items-center justify-between pr-3 text-left font-medium text-slate-300 transition-colors hover:text-white"
+                  className="flex w-28 flex-shrink-0 items-center justify-between pr-3 text-left font-medium text-[#9AA4B5] transition-colors hover:text-[#E9EDF5]"
                   title={`Click to test ${inst.name}`}
                 >
                   <span className="text-xs md:text-sm tracking-wide">{inst.name}</span>
-                  <Volume2 size={13} className="opacity-0 transition-opacity group-hover/row:opacity-50 hover:opacity-100 text-slate-400" />
+                  <Volume2 size={13} className="opacity-0 transition-opacity group-hover/row:opacity-50 hover:opacity-100 text-[#9AA4B5]" />
                 </button>
 
                 {/* Step grid buttons (Fixed 16 columns mapped to global indices) */}
@@ -270,7 +270,7 @@ export default function DrumGrid({
                     const buttonStyle: React.CSSProperties = { touchAction: 'none' };
                     if (isActive) {
                       buttonStyle.backgroundColor = `rgba(${rgb}, ${alpha})`;
-                      buttonStyle.boxShadow = `0 4px 14px -1px rgba(${rgb}, ${normalized * 0.5})`;
+                      buttonStyle.boxShadow = `0 4px 14px -1px rgba(${rgb}, ${normalized * 0.25})`;
                     }
 
                     // Localized tooltip text
@@ -289,8 +289,8 @@ export default function DrumGrid({
                           isActive
                             ? 'border-transparent text-white'
                             : isEvenBeat
-                              ? 'bg-slate-800/30 border-slate-700/50 hover:bg-slate-800/60'
-                              : 'bg-slate-800/10 border-slate-700/30 hover:bg-slate-800/40'
+                              ? 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06]'
+                              : 'bg-white/[0.01] border-white/[0.04] hover:bg-white/[0.03]'
                         }`}
                         style={buttonStyle} // Prevents mobile touch scrolling interference during drag
                         title={tooltipText}
@@ -302,7 +302,7 @@ export default function DrumGrid({
                             isActive 
                               ? 'bg-white opacity-85' 
                               : isCurrentStep
-                                ? 'bg-amber-400 opacity-70'
+                                ? 'bg-[#E7C98A] opacity-70'
                                 : 'bg-transparent'
                           }`}
                         />
@@ -310,8 +310,8 @@ export default function DrumGrid({
                         {isActive && (
                           <div className="absolute bottom-1 left-1.5 right-1.5 h-0.5 bg-white/10 rounded-full overflow-hidden pointer-events-none">
                             <div
-                              className="h-full bg-white/70 rounded-full"
-                              style={{ width: `${25 + normalized * 75}%` }}
+                               className="h-full bg-white/70 rounded-full"
+                               style={{ width: `${25 + normalized * 75}%` }}
                             />
                           </div>
                         )}
@@ -323,7 +323,7 @@ export default function DrumGrid({
 
                         {/* Current Step Highlight Overlay */}
                         {isCurrentStep && (
-                          <div className="absolute inset-0 rounded-md md:rounded-lg pointer-events-none ring-2 ring-white ring-offset-1 ring-offset-slate-900 z-10" />
+                          <div className="absolute inset-0 rounded-md md:rounded-lg pointer-events-none ring-2 ring-[#E7C98A] ring-offset-1 ring-offset-[#0B1220] z-10" />
                         )}
                       </button>
                     );
@@ -336,9 +336,9 @@ export default function DrumGrid({
       </div>
       
       {/* Grid instruction footer */}
-      <div className="mt-4 flex items-center justify-between border-t border-slate-800/60 pt-3 text-[10px] md:text-xs text-slate-500">
+      <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3 text-[10px] md:text-xs text-[#9AA4B5]">
         <div className="flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-sm bg-slate-800 border border-slate-700/50" />
+          <span className="inline-block h-2 w-2 rounded-sm bg-white/[0.06] border border-white/[0.08]" />
           <span>{t('beatGroupTip', lang)}</span>
         </div>
         <p>{t('clickDragTip', lang)}</p>

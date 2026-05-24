@@ -4,7 +4,7 @@ export const TRANSLATIONS = {
   ko: {
     appVersion: 'Next.js 드럼 머신 v1.0 (MVP)',
     appTitle: 'MIDI 드럼 비트 생성기',
-    appSub: 'AI API나 백엔드 없이, 프리셋과 결정론적 변주 규칙만으로 드럼 MIDI 패턴을 생성하는 브라우저 전용 비트 생성기입니다.',
+    appSub: '드럼 MIDI 패턴을 생성하는 브라우저 전용 비트 생성기',
     audioStatus: '오디오 상태',
     audioActive: '활성',
     audioOffline: '오프라인',
@@ -216,7 +216,7 @@ export const TRANSLATIONS = {
   en: {
     appVersion: 'Next.js Drum Machine v1.0 (MVP)',
     appTitle: 'MIDI Drum Beat Generator',
-    appSub: 'A browser-only beat sequencer that generates drum MIDI patterns based on deterministic rules and presets, without any external AI APIs or backends.',
+    appSub: 'A browser-only beat sequencer that generates drum MIDI patterns',
     audioStatus: 'Audio Context',
     audioActive: 'Active',
     audioOffline: 'Offline',

@@ -1,20 +1,16 @@
-# Task List - Stability & Abuse QA
+# Task List - Visual Theme Polish
 
-- [x] Inspection & Fixing
-  - [x] Merge duplicate client mount useEffects in `src/app/page.tsx`
-  - [x] Implement safe `safeStorage` wrapper with try-catch and SSR guards
-  - [x] Secure BPM updates with integer clamping
-  - [x] Prevent Transport Abuse race conditions by querying engine state synchronously
-  - [x] Add guard and error toast for empty manual saved pattern loading
-- [x] Abuse QA
-  - [x] Transport Abuse testing
-  - [x] BPM Abuse testing
-  - [x] Pattern Length transition checks
-  - [x] Variation & Preset consecutive clicks
-  - [x] Grid Editing click/drag pointer-events checks
-  - [x] Safe fallback for missing local storage values
-- [x] Verification
-  - [x] Run lint checks
-  - [x] Confirm production build success
-  - [x] Verify no trailing whitespaces
-  - [x] Confirm MIDI export validation passes
+- [x] Implementation
+  - [x] Update instrument colors in `src/types/index.ts` to soft specified hex values
+  - [x] Polish root page shell background, title gradient, background meshes in `src/app/page.tsx`
+  - [x] Refactor language switcher, kit toggles, and guide card to Midnight Luxury in `src/app/page.tsx`
+  - [x] Rebrand `src/components/DrumGrid.tsx` panels, active/inactive cells, bar selectors, and play outline
+  - [x] Rebrand `src/components/ControlPanel.tsx` borders, main buttons, timing sections, and sliders
+  - [x] Rebrand `src/components/StickyCompactGrid.tsx` header overlay and mini controls
+  - [x] Rebrand `src/components/BeatBuilderWorkflow.tsx` wizard steps and indicators
+- [x] Verification and Validation
+  - [x] Run `npm run lint` and verify 0 issues
+  - [x] Run `npm run build` and verify successful production build
+  - [x] Verify formatting with `git diff --check`
+  - [x] Confirm MIDI Export validation PASS
+- [x] Final Walkthrough & Reporting

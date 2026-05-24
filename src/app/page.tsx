@@ -20,7 +20,7 @@ import {
 import DrumGrid from '@/components/DrumGrid';
 import ControlPanel from '@/components/ControlPanel';
 import StickyCompactGrid from '@/components/StickyCompactGrid';
-import { Sparkles, Music, HelpCircle, ArrowRight } from 'lucide-react';
+import { Sparkles, HelpCircle, ArrowRight } from 'lucide-react';
 
 const safeStorage = {
   getItem(key: string): string | null {
@@ -876,9 +876,9 @@ export default function Home() {
   // Avoid hydration mismatch by rendering a loader skeleton
   if (!mounted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-[#060912] text-[#9AA4B5]">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#D8B56A] border-t-transparent" />
           <span className="text-sm font-medium tracking-wide">Loading Audio Engine...</span>
         </div>
       </div>
@@ -886,12 +886,12 @@ export default function Home() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-slate-950 text-slate-100 font-sans pb-16">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#060912] text-[#E9EDF5] font-sans pb-16">
       
       {/* Decorative gradient background glows */}
-      <div className="pointer-events-none absolute -top-40 -left-40 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute top-1/3 -right-40 h-96 w-96 rounded-full bg-rose-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 left-1/4 h-[500px] w-[500px] rounded-full bg-indigo-900/5 blur-3xl" />
+      <div className="pointer-events-none absolute -top-40 -left-40 h-96 w-96 rounded-full bg-[#D8B56A]/[0.04] blur-3xl" />
+      <div className="pointer-events-none absolute top-1/3 -right-40 h-96 w-96 rounded-full bg-[#F0A9C2]/[0.04] blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 left-1/4 h-[500px] w-[500px] rounded-full bg-[#D8B56A]/[0.02] blur-3xl" />
 
       {/* Main Container */}
       <main className="mx-auto max-w-6xl px-4 pt-20 md:px-6 md:pt-28">
@@ -915,28 +915,24 @@ export default function Home() {
         {/* Header Title Section */}
         <div className="mb-8 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-3.5 py-1 text-xs font-semibold text-indigo-400">
-              <Music size={12} />
-              <span>{t('appVersion', lang)}</span>
-            </div>
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl bg-gradient-to-r from-indigo-400 via-purple-400 to-rose-400 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl bg-gradient-to-r from-[#D8B56A] via-[#E7C98A] to-[#F0A9C2] bg-clip-text text-transparent">
               {t('appTitle', lang)}
             </h1>
-            <p className="mt-2 text-sm text-slate-400 max-w-xl">
+            <p className="mt-2 text-sm text-[#9AA4B5] max-w-xl">
               {t('appSub', lang)}
             </p>
           </div>
           
           {/* Audio State, Preview Settings & Language toggle Badge */}
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-xs font-medium text-slate-400 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl backdrop-blur-md animate-fade-in">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-xs font-medium text-[#9AA4B5] bg-[#0B1220] border border-white/[0.08] px-4 py-2.5 rounded-xl backdrop-blur-md animate-fade-in">
             {/* Language Selector */}
-            <div className="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-lg border border-slate-800/80 shrink-0">
+            <div className="flex items-center gap-1 bg-[#101726]/[0.4] p-0.5 rounded-lg border border-white/[0.06] shrink-0">
               <button
                 onClick={() => handleLanguageChange('ko')}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all duration-200 ${
                   lang === 'ko'
-                    ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#D8B56A]/[0.2] text-[#E7C98A] border border-[#D8B56A]/[0.25]'
+                    : 'text-[#9AA4B5] hover:text-[#E9EDF5]'
                 }`}
               >
                 KO
@@ -945,37 +941,45 @@ export default function Home() {
                 onClick={() => handleLanguageChange('en')}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all duration-200 ${
                   lang === 'en'
-                    ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#D8B56A]/[0.2] text-[#E7C98A] border border-[#D8B56A]/[0.25]'
+                    : 'text-[#9AA4B5] hover:text-[#E9EDF5]'
                 }`}
               >
                 EN
               </button>
             </div>
 
-            <span className="h-4 w-px bg-slate-800 shrink-0" />
+            <span className="h-4 w-px bg-white/[0.08] shrink-0" />
 
             {/* Kit Selection */}
-            <div className="flex items-center gap-1.5 border-slate-800 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">{t('kit', lang)}</span>
               <button
                 onClick={() => handleKitChange('punchy')}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${previewKit === 'punchy' ? 'bg-indigo-600 text-indigo-100 shadow-sm shadow-indigo-600/30' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                  previewKit === 'punchy'
+                    ? 'bg-[#D8B56A]/[0.2] text-[#E7C98A] border border-[#D8B56A]/[0.25]'
+                    : 'bg-[#101726] border border-white/[0.04] text-[#9AA4B5] hover:text-[#E9EDF5]'
+                }`}
               >
                 {t('punchy', lang)}
               </button>
               <button
                 onClick={() => handleKitChange('clean')}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${previewKit === 'clean' ? 'bg-slate-700 text-slate-100' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                  previewKit === 'clean'
+                    ? 'bg-[#D8B56A]/[0.2] text-[#E7C98A] border border-[#D8B56A]/[0.25]'
+                    : 'bg-[#101726] border border-white/[0.04] text-[#9AA4B5] hover:text-[#E9EDF5]'
+                }`}
               >
                 {t('clean', lang)}
               </button>
             </div>
 
-            <span className="h-4 w-px bg-slate-800 shrink-0" />
+            <span className="h-4 w-px bg-white/[0.08] shrink-0" />
 
             {/* Preview Master Volume */}
-            <div className="flex items-center gap-2 border-slate-800 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">{t('vol', lang)}</span>
               <input
                 type="range"
@@ -983,78 +987,78 @@ export default function Home() {
                 max="100"
                 value={previewVolume}
                 onChange={handleVolumeChange}
-                className="w-16 md:w-20 h-1 rounded-lg bg-slate-800 appearance-none cursor-pointer accent-indigo-500"
+                className="w-16 md:w-20 h-1 rounded-lg bg-[#101726] appearance-none cursor-pointer accent-[#D8B56A] border border-white/[0.04]"
               />
-              <span className="w-8 text-[10px] text-slate-400 text-right">{previewVolume}%</span>
+              <span className="w-8 text-[10px] text-[#9AA4B5] text-right">{previewVolume}%</span>
             </div>
 
-            <span className="h-4 w-px bg-slate-800 shrink-0" />
+            <span className="h-4 w-px bg-white/[0.08] shrink-0" />
 
             {/* Audio Context Status */}
             <div className="flex items-center gap-2 shrink-0">
-              <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
+              <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-[#E5A96A] animate-pulse' : 'bg-slate-650'}`} />
               <span>{t('audioStatus', lang)}: {mounted ? t('audioActive', lang) : t('audioOffline', lang)}</span>
             </div>
           </div>
         </div>
 
         {/* Collapsible Workflow Guide Card */}
-        <div className="mb-6 rounded-xl border border-indigo-500/20 bg-slate-900/40 p-4 shadow-lg backdrop-blur-xl transition-all duration-300">
+        <div className="mb-6 rounded-xl border border-white/[0.08] bg-[#0B1220] p-4 shadow-lg backdrop-blur-xl transition-all duration-300">
           <button
             onClick={() => setShowWorkflow(!showWorkflow)}
             className="flex w-full items-center justify-between text-left focus:outline-none"
             aria-expanded={showWorkflow}
           >
             <div className="flex items-center gap-2">
-              <HelpCircle size={15} className="text-indigo-400 animate-pulse" />
+              <HelpCircle size={15} className="text-[#E7C98A] animate-pulse" />
               <span className="text-sm font-bold text-slate-200 uppercase tracking-wider">
                 {t('workflowTitle', lang)}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
+              <span className="text-[10px] text-[#9AA4B5] font-medium hidden sm:inline">
                 {t('workflowSub', lang)}
               </span>
             </div>
-            <span className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
+            <span className="text-xs font-semibold text-[#E7C98A] hover:text-[#F0A9C2] transition-colors">
               {showWorkflow ? t('hideGuide', lang) : t('showGuide', lang)}
             </span>
           </button>
 
           {showWorkflow && (
-            <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-slate-800/60 pt-4 sm:grid-cols-2 md:grid-cols-3 text-xs leading-relaxed text-slate-400">
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '1. 길이 선택' : '1. Select Length'}</span>
+            <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-white/[0.06] pt-4 sm:grid-cols-2 md:grid-cols-3 text-xs leading-relaxed text-[#9AA4B5]">
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '1. 길이 선택' : '1. Select Length'}</span>
                 <span>{t('workflowStep1', lang).replace(/^1\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '2. 프리셋 적용' : '2. Apply Preset'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '2. 프리셋 적용' : '2. Apply Preset'}</span>
                 <span>{t('workflowStep2', lang).replace(/^2\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '3. 마디 모니터' : '3. Inspect Bars'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '3. 마디 모니터' : '3. Inspect Bars'}</span>
                 <span>{t('workflowStep3', lang).replace(/^3\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '4. 마디 변주' : '4. Apply Variation'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '4. 마디 변주' : '4. Apply Variation'}</span>
                 <span>{t('workflowStep4', lang).replace(/^4\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '5. 필인 빌드업' : '5. Add Fills'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '5. 필인 빌드업' : '5. Add Fills'}</span>
                 <span>{t('workflowStep5', lang).replace(/^5\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '6. 미세 그루브' : '6. Timing & Groove'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '6. 미세 그루브' : '6. Timing & Groove'}</span>
                 <span>{t('workflowStep6', lang).replace(/^6\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '7. 미리듣기' : '7. Real-time Preview'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '7. 미리듣기' : '7. Real-time Preview'}</span>
                 <span>{t('workflowStep7', lang).replace(/^7\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '8. 로컬 체크포인트' : '8. Local Checkpoint'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '8. 로컬 체크포인트' : '8. Local Checkpoint'}</span>
                 <span>{t('workflowStep8', lang).replace(/^8\.\s*/, '')}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/30 border border-slate-850/50 flex flex-col gap-0.5 hover:bg-slate-950/50 transition-all">
-                <span className="font-bold text-indigo-300">{lang === 'ko' ? '9. MIDI 추출' : '9. Export MIDI'}</span>
+              <div className="p-2.5 rounded-lg bg-[#101726]/[0.4] border border-white/[0.05] flex flex-col gap-0.5 hover:bg-[#101726]/[0.7] transition-all">
+                <span className="font-bold text-[#E7C98A]">{lang === 'ko' ? '9. MIDI 추출' : '9. Export MIDI'}</span>
                 <span>{t('workflowStep9', lang).replace(/^9\.\s*/, '')}</span>
               </div>
             </div>
@@ -1129,35 +1133,35 @@ export default function Home() {
           {/* Informational Section (Multi-lingual instructions) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8">
             
-            <div className="rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0B1220] p-5 backdrop-blur-md">
               <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                <Sparkles size={14} className="text-indigo-400" />
+                <Sparkles size={14} className="text-[#E7C98A]" />
                 <span>{t('rulesGuideTitle', lang)}</span>
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+              <p className="mt-2 text-xs leading-relaxed text-[#9AA4B5]">
                 {t('rulesGuideDesc', lang)}
               </p>
-              <ul className="mt-3.5 space-y-1.5 text-[11px] text-slate-400 font-medium">
+              <ul className="mt-3.5 space-y-1.5 text-[11px] text-[#9AA4B5] font-medium">
                 <li className="flex items-start gap-1.5">
-                  <ArrowRight size={11} className="mt-0.5 text-indigo-400" />
+                  <ArrowRight size={11} className="mt-0.5 text-[#E7C98A]" />
                   <span><strong>{t('rollSeed', lang)}:</strong> {t('rulesGuideBullet1', lang)}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <ArrowRight size={11} className="mt-0.5 text-indigo-400" />
+                  <ArrowRight size={11} className="mt-0.5 text-[#E7C98A]" />
                   <span><strong>Swing & Density:</strong> {t('rulesGuideBullet2', lang)}</span>
                 </li>
               </ul>
             </div>
 
-            <div className="rounded-xl border border-slate-800/60 bg-slate-900/20 p-5 backdrop-blur-md">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0B1220] p-5 backdrop-blur-md">
               <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                <HelpCircle size={14} className="text-indigo-400" />
+                <HelpCircle size={14} className="text-[#E7C98A]" />
                 <span>{t('storageGuideTitle', lang)}</span>
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+              <p className="mt-2 text-xs leading-relaxed text-[#9AA4B5]">
                 {t('storageGuideDesc', lang)}
               </p>
-              <ul className="mt-3 space-y-2 text-[11px] text-slate-400">
+              <ul className="mt-3 space-y-2 text-[11px] text-[#9AA4B5]">
                 <li className="flex items-start gap-1.5">
                   <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
                   <span><strong>{lang === 'ko' ? '실시간 자동 저장 (Draft)' : 'Real-time Auto-save (Draft)'}:</strong> {t('storageGuideAuto', lang)}</span>
