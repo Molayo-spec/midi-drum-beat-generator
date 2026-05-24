@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download, Clock } from 'lucide-react';
+import { Play, Square, RotateCcw, Shuffle, Sparkles, HelpCircle, Save, FolderOpen, Trash2, Download, Clock, Music } from 'lucide-react';
 import { PRESETS } from '@/utils/presets';
 import { GroovePresetId } from '@/utils/groove';
 import BeatBuilderWorkflow from './BeatBuilderWorkflow';
@@ -30,6 +30,9 @@ interface ControlPanelProps {
 
   // MIDI Export
   onExportMidi: () => void;
+
+  // Bassline Bridge
+  onCreateBassline: () => void;
 
   // Seed Control
   seed: number;
@@ -90,6 +93,7 @@ export default function ControlPanel({
   hasSavedPattern,
   lastAutoSaveTime,
   onExportMidi,
+  onCreateBassline,
   seed,
   onSeedChange,
   onRandomizeSeed,
@@ -195,6 +199,15 @@ export default function ControlPanel({
               >
                 <Trash2 size={13} />
                 <span>{t('clearSave', lang)}</span>
+              </button>
+
+              <button
+                onClick={onCreateBassline}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D8B56A]/[0.3] bg-[#D8B56A]/[0.08] hover:bg-[#D8B56A]/[0.15] text-[#E7C98A] px-3.5 py-3 text-xs font-semibold transition-all"
+                title={t('createBasslineDesc', lang)}
+              >
+                <Music size={13} />
+                <span>{t('createBassline', lang)}</span>
               </button>
 
               <button

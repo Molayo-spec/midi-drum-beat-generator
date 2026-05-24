@@ -1,17 +1,23 @@
-# Task List - Indie Pop Preset & Pop Groove Expansion
+# Task List - Bassline Synth MVP
 
 - [x] Implementation
-  - [x] Add Indie Pop preset to `GENRE_PRESETS` in `src/utils/presets.ts`
-  - [x] Add Pop Tight and Pop Bounce grooves to `src/utils/groove.ts`
-  - [x] Add translation keys in KO and EN to `src/utils/i18n.ts`
-  - [x] Add Pop Tight and Pop Bounce buttons to `src/components/ControlPanel.tsx`
-  - [x] Update type definitions and page labels in `src/app/page.tsx`
-  - [x] Add Indie Pop fill and variation rate overrides to `src/utils/variations.ts`
+  - [x] Create `src/utils/bassTypes.ts`
+  - [x] Create `src/utils/bassTheory.ts`
+  - [x] Create `src/utils/bassStorage.ts`
+  - [x] Create `src/utils/bassPresets.ts`
+  - [x] Create `src/utils/bassGenerator.ts`
+  - [x] Create `src/utils/bassSynthEngine.ts`
+  - [x] Create `src/utils/bassMidiExport.ts`
+  - [x] Create `src/components/BassGrid.tsx`
+  - [x] Create `src/components/BassControlPanel.tsx`
+  - [x] Create `src/app/bass/page.tsx`
+  - [x] Modify `src/app/page.tsx` (Add Create Bassline action link)
+  - [x] Modify `src/utils/i18n.ts` (Add KO/EN translations)
 - [x] Verification and Validation
   - [x] Run `npm run lint` and verify 0 issues
   - [x] Run `npm run build` and verify successful production build
   - [x] Verify formatting with `git diff --check`
-  - [x] Confirm MIDI Export validation passes
-- [x] Documentation & Design Planning
-  - [x] Write `Bassline Synth MVP` planning memo
+  - [x] Confirm Drum MIDI Export validation PASS
+  - [x] Confirm Bass MIDI Export validation PASS
+- [x] Documentation & Walkthrough
   - [x] Update `walkthrough.md`

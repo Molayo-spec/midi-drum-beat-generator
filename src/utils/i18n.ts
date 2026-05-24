@@ -160,6 +160,8 @@ export const TRANSLATIONS = {
     popBounceDetail: '클랩과 하이햇을 살짝 밀어 밝고 탄력 있는 팝 그루브를 만듭니다.',
     indiePop: 'Indie Pop',
     indiePopDesc: '헐렁하고 사람 손맛이 있는 중간 텐션의 팝 밴드 드럼',
+    createBassline: '베이스라인 만들기',
+    createBasslineDesc: '현재 드럼 패턴을 바탕으로 베이스라인 초안을 만듭니다.',
 
     // DrumGrid UI
     instruments: '악기',
@@ -380,6 +382,8 @@ export const TRANSLATIONS = {
     popBounceDetail: 'Adds a soft bounce by nudging claps and hats while keeping the groove clean.',
     indiePop: 'Indie Pop',
     indiePopDesc: 'Loose human-feel mid-tension pop band drums',
+    createBassline: 'Create Bassline',
+    createBasslineDesc: 'Create a bassline draft from the current drum pattern.',
 
     // DrumGrid UI
     instruments: 'Instruments',

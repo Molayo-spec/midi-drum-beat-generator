@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Language, t } from '@/utils/i18n';
 import { InstrumentId, DrumGrid as DrumGridType, createEmptyGrid, Step } from '@/types';
+import { saveDrumSnapshot } from '@/utils/bassStorage';
 import { PRESETS, GENRE_PRESETS, buildPresetGrid } from '@/utils/presets';
 import { AudioEngine } from '@/utils/audioEngine';
 import { humanize, applyBarVariation, applyFill, simplify, randomize, swing, density, resizeGrid } from '@/utils/variations';
@@ -84,6 +86,7 @@ const sanitizeGrid = (loadedGrid: unknown): DrumGridType => {
 };
 
 export default function Home() {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [grid, setGrid] = useState<DrumGridType>(createEmptyGrid());
   const [bpm, setBpm] = useState(120);
@@ -400,6 +403,21 @@ export default function Home() {
       console.error('MIDI export error:', e);
       setLastExportPassed(false);
       showToast(lang === 'ko' ? 'MIDI 파일 내보내기 실패!' : 'MIDI export failed!', 'error');
+    }
+  };
+
+  const handleCreateBassline = () => {
+    try {
+      saveDrumSnapshot({
+        patternLength: patternLength as 16 | 32 | 64,
+        bpm,
+        selectedPresetId,
+        grid
+      });
+      router.push('/bass');
+    } catch (e) {
+      console.error('Failed to create bassline snapshot:', e);
+      showToast(lang === 'ko' ? '베이스라인 생성 전환 중 오류 발생' : 'Error navigating to bassline synth page', 'error');
     }
   };
 
@@ -1106,6 +1124,7 @@ export default function Home() {
             hasSavedPattern={hasSavedPattern}
             lastAutoSaveTime={lastAutoSaveTime}
             onExportMidi={handleExportMidi}
+            onCreateBassline={handleCreateBassline}
             seed={seed}
             onSeedChange={setSeed}
             onRandomizeSeed={handleRandomizeSeed}
