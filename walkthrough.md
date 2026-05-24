@@ -1,35 +1,45 @@
-# Walkthrough - Visual Theme Polish
+# Walkthrough - Indie Pop Preset & Pop Groove Expansion
 
-This walkthrough documents the visual polishing changes made to transform the MIDI Drum Beat Generator into the **"Midnight Luxury"** theme.
+This walkthrough documents the musical expansion made to the MIDI Drum Beat Generator, adding the Indie Pop preset and two new pop timing grooves.
 
 ## Changes Made
 
-### 1. Midnight Luxury Theme Base Colors
-#### [MODIFY] [page.tsx](file:///e:/Atestapp/src/app/page.tsx)
-- Rebranded the application background to `#060912` and text to `#E9EDF5` / `#9AA4B5`.
-- Updated panels to `#0B1220` and secondary components to `#101726`.
-- Replaced the glowing neon purple and blue meshes with champagne gold (`#D8B56A` / `#E7C98A`) and soft rose (`#F0A9C2`) gradient lights.
-- Set the main title to use Champagne Gold → Warm Gold → Soft Rose gradient (`from-[#D8B56A] via-[#E7C98A] to-[#F0A9C2]`).
-- Ensured all panels, switcher cards, and inputs use explicit arbitrary opacities (`border-white/[0.08]`, `bg-white/[0.03]`, `bg-white/[0.06]`) instead of shorthand opacity classes.
+### 1. Indie Pop Preset
+#### [MODIFY] [presets.ts](file:///e:/Atestapp/src/utils/presets.ts)
+- Added `indiepop` preset to `GENRE_PRESETS` with:
+  - Recommended tempo: 104 BPM
+  - Kick: steps 1 (112), 7 (88), 11 (96), 14 (78)
+  - Snare: steps 5 (108), 13 (112), 15 (38)
+  - Closed Hat: steps 1 (88), 3 (58), 5 (82), 7 (60), 9 (86), 11 (58), 13 (84), 15 (62), 16 (50)
+  - Open Hat: step 16 (72)
+  - Clap: step 13 (55)
 
-### 2. Grid Instrument Colors & Subtle Glow
-#### [MODIFY] [types/index.ts](file:///e:/Atestapp/src/types/index.ts), [DrumGrid.tsx](file:///e:/Atestapp/src/components/DrumGrid.tsx)
-- Configured instrument colors to soft, low-saturation versions:
-  - Kick: soft violet (`#7C84DE` / `124, 132, 222`)
-  - Snare: soft rose (`#E57C90` / `229, 124, 144`)
-  - Closed Hat: warm amber (`#E5A96A` / `229, 169, 106`)
-  - Open Hat: jade (`#6EBE9F` / `110, 190, 159`)
-  - Clap: muted cyan (`#62B1C2` / `98, 177, 194`)
-- Muted active step cell box-shadow glow (alpha multiplier scaled down from `0.5` to `0.25`).
-- Positioned a champagne gold outline (`ring-[#E7C98A]`) with `#0B1220` offset for the current playing step ring.
-- Kept the step velocity mini-bar, offset dot, and hover tooltip functionalities completely intact.
+### 2. Pop Tight & Pop Bounce Grooves
+#### [MODIFY] [groove.ts](file:///e:/Atestapp/src/utils/groove.ts), [page.tsx](file:///e:/Atestapp/src/app/page.tsx)
+- Added `pop-tight` and `pop-bounce` groove types.
+- Implemented `pop-tight` offset rules:
+  - Kick: 0 or -1
+  - Snare: +1
+  - Clap: +1
+  - Closed Hat: -1, 0, or 1
+  - Open Hat: 1 or 2
+- Implemented `pop-bounce` offset rules:
+  - Kick: 0 or -1
+  - Snare: +2
+  - Clap: +2 or +3
+  - Closed Hat: 강박 (+1 or 0), 약박 (-1 or +2)
+  - Open Hat: +2 or +3
+- Registered the new grooves in `page.tsx` label mappings.
 
-### 3. Styled Controls & Selective Accent Gold
-#### [MODIFY] [ControlPanel.tsx](file:///e:/Atestapp/src/components/ControlPanel.tsx), [StickyCompactGrid.tsx](file:///e:/Atestapp/src/components/StickyCompactGrid.tsx), [BeatBuilderWorkflow.tsx](file:///e:/Atestapp/src/components/BeatBuilderWorkflow.tsx)
-- Reserve strong solid Gold (`bg-[#D8B56A] hover:bg-[#E7C98A] text-slate-950`) exclusively for primary actions: **Apply Preset** and **Export MIDI**.
-- Play button configured as a subtle gold outline or muted gold tint when stopped (`bg-[#D8B56A]/[0.1] text-[#E7C98A] border border-[#D8B56A]/[0.3]`), and a soft tinted rose button when playing/stopping.
-- Retained rose/red highlights for destructive / clearing options (e.g. reset grid, clear save, clear bar).
-- Accentuated BPM sliders, step numbers, and step indicator dots with soft gold tints.
+### 3. Indie Pop Fill & Variations Override
+#### [MODIFY] [variations.ts](file:///e:/Atestapp/src/utils/variations.ts)
+- Configured custom fill rules for `indiepop` (soft snare pickup, kick support, very soft open hat).
+- Configured custom variation probability rates for `indiepop` (low-to-medium rates of 0.15).
+
+### 4. UI integration & Localization
+#### [MODIFY] [i18n.ts](file:///e:/Atestapp/src/utils/i18n.ts), [ControlPanel.tsx](file:///e:/Atestapp/src/components/ControlPanel.tsx)
+- Added localized translations for name, description, and hover details of `indiePop`, `popTight`, and `popBounce` in Korean and English.
+- Placed the Pop Tight and Pop Bounce buttons in the ControlPanel's Genre Groove presets grid.
 
 ---
 
@@ -37,6 +47,23 @@ This walkthrough documents the visual polishing changes made to transform the MI
 
 ### Build & Code Health
 - **Lint Validation**: `npm run lint` passes with 0 warnings/errors.
-- **Production Build**: `npm run build` compiles successfully via Next.js Turbopack.
+- **Production Build**: `npm run build` compiles successfully.
 - **Git Format Validation**: `git diff --check` passes with no trailing whitespaces.
-- **MIDI Export Validation**: Confirmed that all MIDI structure and expected events validation checks still `PASS` perfectly.
+- **MIDI Export Validation**: Verified that all MIDI structure and validation checks pass successfully.
+
+---
+
+## Next Planned Phase: Bassline Synth MVP
+
+This planning memo outlines the implementation strategy for the upcoming synth/bassline features.
+
+### Direction
+- **Isolated Component / Module**: Investigate adding a dedicated page (e.g. `/synth` or `/bass`) or keeping it as an isolated module within the existing setup to avoid overloading the current drum grid UI.
+- **Drum-Aware Bass Recommendations**: Analyze the active drum grid pattern to suggest harmonious basslines (e.g. kick alignment, groove synchronization).
+- **Scale-Locked Bass Generator**: Initial MVP will target bassline generation instead of a full polyphonic synth.
+
+### Core Targets
+- **Key & Scale Selectors**: Users can choose a Key (e.g., C, G, A) and Scale (e.g., Minor, Major, Pentatonic).
+- **Bass Pattern Grid**: 16/32/64 step bass sequencing grid aligned with the drum grid.
+- **Simple Synth Preview**: Built-in simple Web Audio synth to play back the bassline.
+- **Bass MIDI Export**: Export bassline MIDI notes on a separate MIDI channel or track.

@@ -152,6 +152,14 @@ export const TRANSLATIONS = {
     reggaetonPushDesc: '뎀보우 푸시',
     balladHuman: '발라드 휴먼',
     balladHumanDesc: '부드러운 타이밍',
+    popTight: 'Pop Tight',
+    popTightDesc: '정돈된 팝 타이밍',
+    popTightDetail: '킥과 스네어를 거의 정박에 두고, 하이햇과 클랩에만 미세한 움직임을 줍니다.',
+    popBounce: 'Pop Bounce',
+    popBounceDesc: '가벼운 팝 바운스',
+    popBounceDetail: '클랩과 하이햇을 살짝 밀어 밝고 탄력 있는 팝 그루브를 만듭니다.',
+    indiePop: 'Indie Pop',
+    indiePopDesc: '헐렁하고 사람 손맛이 있는 중간 텐션의 팝 밴드 드럼',
 
     // DrumGrid UI
     instruments: '악기',
@@ -364,6 +372,14 @@ export const TRANSLATIONS = {
     reggaetonPushDesc: 'Dembow push',
     balladHuman: 'Ballad Human',
     balladHumanDesc: 'Soft timing',
+    popTight: 'Pop Tight',
+    popTightDesc: 'Clean pop timing',
+    popTightDetail: 'Keeps kick and snare tight while adding tiny movement to hats and claps.',
+    popBounce: 'Pop Bounce',
+    popBounceDesc: 'Light pop bounce',
+    popBounceDetail: 'Adds a soft bounce by nudging claps and hats while keeping the groove clean.',
+    indiePop: 'Indie Pop',
+    indiePopDesc: 'Loose human-feel mid-tension pop band drums',
 
     // DrumGrid UI
     instruments: 'Instruments',

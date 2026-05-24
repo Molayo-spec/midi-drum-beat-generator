@@ -164,6 +164,8 @@ export function applyPushGroove(grid: DrumGrid, patternLength: number): DrumGrid
 export type GroovePresetId =
   | 'kpop-tight'
   | 'kpop-bounce'
+  | 'pop-tight'
+  | 'pop-bounce'
   | 'jersey-bounce'
   | 'trap-loose'
   | 'funk-pocket'
@@ -213,6 +215,37 @@ export function applyGroovePreset(
             }
           }
         } 
+        else if (presetId === 'pop-tight') {
+          if (instId === 'kick') {
+            offsetVal = rnd.next() < 0.5 ? 0 : -1;
+          } else if (instId === 'snare') {
+            offsetVal = 1;
+          } else if (instId === 'clap') {
+            offsetVal = 1;
+          } else if (instId === 'closedHat') {
+            offsetVal = rnd.nextInt(-1, 1);
+          } else if (instId === 'openHat') {
+            offsetVal = rnd.next() < 0.5 ? 1 : 2;
+          }
+        }
+        else if (presetId === 'pop-bounce') {
+          if (instId === 'kick') {
+            offsetVal = rnd.next() < 0.5 ? 0 : -1;
+          } else if (instId === 'snare') {
+            offsetVal = 2;
+          } else if (instId === 'clap') {
+            offsetVal = rnd.next() < 0.5 ? 2 : 3;
+          } else if (instId === 'closedHat') {
+            const isStrongBeat = index % 4 === 0;
+            if (isStrongBeat) {
+              offsetVal = rnd.next() < 0.5 ? 0 : 1;
+            } else {
+              offsetVal = rnd.next() < 0.5 ? -1 : 2;
+            }
+          } else if (instId === 'openHat') {
+            offsetVal = rnd.next() < 0.5 ? 2 : 3;
+          }
+        }
         else if (presetId === 'jersey-bounce') {
           if (instId === 'kick') {
             offsetVal = rnd.nextInt(0, 2);

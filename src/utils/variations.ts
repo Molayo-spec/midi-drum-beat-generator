@@ -247,6 +247,18 @@ export const applyFill = (
     setFillNote('snare', getGlobalStep(4), 90);
     setFillNote('closedHat', getGlobalStep(4), 80);
   }
+  else if (genre === 'indiepop') {
+    // Indie Pop Fill: soft snare pickup, kick support, very soft open hat
+    // Step 1: kick punch
+    setFillNote('kick', getGlobalStep(1), 95);
+    // Step 2: soft snare
+    setFillNote('snare', getGlobalStep(2), 45);
+    // Step 3: soft snare
+    setFillNote('snare', getGlobalStep(3), 60);
+    // Step 4: snare pickup + soft openHat
+    setFillNote('snare', getGlobalStep(4), 90);
+    setFillNote('openHat', getGlobalStep(4), 55);
+  }
   else {
     setFillNote('snare', getGlobalStep(1), 70);
     setFillNote('snare', getGlobalStep(2), 85);
@@ -262,7 +274,8 @@ export const applyFill = (
     funk: 10,
     trap: 10,
     edm: 12,
-    reggaeton: 10
+    reggaeton: 10,
+    indiepop: 6
   };
   const maxEvents = maxEventsMap[genre] || 10;
 
@@ -503,6 +516,11 @@ export const applyBarVariation = (
     changeProbClosedHat = 0.2;
     changeProbOpenHat = 0.15;
     changeProbSecondary = 0.22;
+  } else if (genre === 'indiepop') {
+    // Low to Medium variation
+    changeProbClosedHat = 0.15;
+    changeProbOpenHat = 0.1;
+    changeProbSecondary = 0.15;
   }
 
   const applyWeakVariation = (barIdx: number, limitSteps: number = 16) => {

@@ -633,6 +633,22 @@ export default function ControlPanel({
                 <span className="text-[9px] text-[#9AA4B5] block mt-0.5 font-medium">{t('kpopBounceDesc', lang)}</span>
               </button>
               <button
+                onClick={() => onApplyGroovePreset('pop-tight')}
+                className="rounded-lg bg-white/[0.03] hover:bg-[#D8B56A]/[0.1] border border-white/[0.08] hover:border-[#D8B56A]/[0.3] py-2 text-center transition-all"
+                title={t('popTightDetail', lang)}
+              >
+                <span className="block text-xs font-semibold text-[#E9EDF5]">{t('popTight', lang)}</span>
+                <span className="text-[9px] text-[#9AA4B5] block mt-0.5 font-medium">{t('popTightDesc', lang)}</span>
+              </button>
+              <button
+                onClick={() => onApplyGroovePreset('pop-bounce')}
+                className="rounded-lg bg-white/[0.03] hover:bg-[#D8B56A]/[0.1] border border-white/[0.08] hover:border-[#D8B56A]/[0.3] py-2 text-center transition-all"
+                title={t('popBounceDetail', lang)}
+              >
+                <span className="block text-xs font-semibold text-[#E9EDF5]">{t('popBounce', lang)}</span>
+                <span className="text-[9px] text-[#9AA4B5] block mt-0.5 font-medium">{t('popBounceDesc', lang)}</span>
+              </button>
+              <button
                 onClick={() => onApplyGroovePreset('jersey-bounce')}
                 className="rounded-lg bg-white/[0.03] hover:bg-[#D8B56A]/[0.1] border border-white/[0.08] hover:border-[#D8B56A]/[0.3] py-2 text-center transition-all"
                 title="Stronger club bounce"

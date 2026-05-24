@@ -44,6 +44,42 @@ export const GENRE_PRESETS: GenrePreset[] = [
     }
   },
   {
+    id: 'indiepop',
+    name: 'Indie Pop',
+    description: '헐렁하고 사람 손맛이 있는 중간 텐션의 팝 밴드 드럼 패턴',
+    recommendedTempo: 104,
+    pattern: {
+      kick: [
+        { step: 1, velocity: 112 },
+        { step: 7, velocity: 88 },
+        { step: 11, velocity: 96 },
+        { step: 14, velocity: 78 }
+      ],
+      snare: [
+        { step: 5, velocity: 108 },
+        { step: 13, velocity: 112 },
+        { step: 15, velocity: 38 }
+      ],
+      closedHat: [
+        { step: 1, velocity: 88 },
+        { step: 3, velocity: 58 },
+        { step: 5, velocity: 82 },
+        { step: 7, velocity: 60 },
+        { step: 9, velocity: 86 },
+        { step: 11, velocity: 58 },
+        { step: 13, velocity: 84 },
+        { step: 15, velocity: 62 },
+        { step: 16, velocity: 50 }
+      ],
+      openHat: [
+        { step: 16, velocity: 72 }
+      ],
+      clap: [
+        { step: 13, velocity: 55 }
+      ]
+    }
+  },
+  {
     id: 'hiphop',
     name: 'Hip-hop',
     description: '묵직한 붐뱁 힙합 기본 패턴 (레이어드 고스트 롤 포함)',

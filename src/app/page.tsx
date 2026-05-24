@@ -847,6 +847,8 @@ export default function Home() {
     const labels: Record<GroovePresetId, string> = {
       'kpop-tight': 'K-pop Tight',
       'kpop-bounce': 'K-pop Bounce',
+      'pop-tight': 'Pop Tight',
+      'pop-bounce': 'Pop Bounce',
       'jersey-bounce': 'Jersey Bounce',
       'trap-loose': 'Trap Loose',
       'funk-pocket': 'Funk Pocket',
