@@ -220,6 +220,11 @@ export const TRANSLATIONS = {
     sessionMetadata: '세션 메타데이터',
     multitrackMidi: '멀티트랙 MIDI',
 
+    previewMode: '미리듣기 모드',
+    bassOnly: '베이스만',
+    drumAndBass: '드럼+베이스',
+    noDrumSnapshot: '드럼 스냅샷이 없어 베이스만 재생합니다.',
+
     // Velocity Visual Feedback tooltips
     velocity: '벨로시티',
     offset: '오프셋',
@@ -449,6 +454,11 @@ export const TRANSLATIONS = {
     sessionMidiExportFailed: 'Session MIDI export failed',
     sessionMetadata: 'Session Metadata',
     multitrackMidi: 'Multitrack MIDI',
+
+    previewMode: 'Preview Mode',
+    bassOnly: 'Bass Only',
+    drumAndBass: 'Drum + Bass',
+    noDrumSnapshot: 'No drum snapshot found. Playing bass only.',
 
     // Velocity Visual Feedback tooltips
     velocity: 'Velocity',

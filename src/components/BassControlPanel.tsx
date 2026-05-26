@@ -4,6 +4,7 @@ import { BassStrategy } from '@/utils/bassGenerator';
 import { Language, t } from '@/utils/i18n';
 import { Play, Square, Download, Sparkles, HelpCircle } from 'lucide-react';
 import { KEYS } from '@/utils/bassTheory';
+import { CombinedPreviewMode } from '@/utils/combinedPreviewEngine';
 
 interface BassControlPanelProps {
   keyVal: string;
@@ -23,6 +24,9 @@ interface BassControlPanelProps {
   onExportMidi: () => void;
   onExportSessionMidi: () => void;
   lang: Language;
+  previewMode: CombinedPreviewMode;
+  onPreviewModeChange: (mode: CombinedPreviewMode) => void;
+  hasDrumSnapshot: boolean;
 }
 
 function getStrategyLabel(strategy: BassStrategy, lang: Language): string {
@@ -54,7 +58,10 @@ export default function BassControlPanel({
   onVolumeChange,
   onExportMidi,
   onExportSessionMidi,
-  lang
+  lang,
+  previewMode,
+  onPreviewModeChange,
+  hasDrumSnapshot
 }: BassControlPanelProps) {
 
   const getBtnClass = (strategyId: BassStrategy) => {
@@ -73,7 +80,7 @@ export default function BassControlPanel({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
         
         {/* Play Control */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             onClick={onPlayToggle}
             className={`flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs md:text-sm font-semibold tracking-wide transition-all duration-300 shadow-md ${
@@ -96,7 +103,7 @@ export default function BassControlPanel({
           </button>
 
           {/* BPM Slider */}
-          <div className="flex flex-col gap-0.5 ml-2 min-w-[100px]">
+          <div className="flex flex-col gap-0.5 min-w-[100px]">
             <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{t('tempoBpm', lang)}</span>
             <div className="flex items-center gap-2">
               <span className="font-mono text-sm font-bold text-[#E7C98A]">{bpm}</span>
@@ -108,6 +115,41 @@ export default function BassControlPanel({
                 onChange={(e) => onBpmChange(parseInt(e.target.value))}
                 className="h-1 w-20 cursor-pointer appearance-none rounded-lg bg-[#101726] accent-[#D8B56A]"
               />
+            </div>
+          </div>
+
+          {/* Preview Mode Selector */}
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{t('previewMode', lang)}</span>
+            <div className="flex bg-[#101726]/[0.5] rounded-xl p-0.5 border border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => onPreviewModeChange('bass-only')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  previewMode === 'bass-only'
+                    ? 'bg-[#D8B56A]/[0.12] text-[#E7C98A] font-bold border border-[#D8B56A]/[0.3]'
+                    : 'text-[#9AA4B5] hover:text-[#E9EDF5] border border-transparent'
+                }`}
+              >
+                {t('bassOnly', lang)}
+              </button>
+              <button
+                type="button"
+                onClick={() => onPreviewModeChange('drum-bass')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all relative ${
+                  previewMode === 'drum-bass'
+                    ? 'bg-[#D8B56A]/[0.12] text-[#E7C98A] font-bold border border-[#D8B56A]/[0.3]'
+                    : 'text-[#9AA4B5] hover:text-[#E9EDF5] border border-transparent'
+                }`}
+              >
+                <span>{t('drumAndBass', lang)}</span>
+                {!hasDrumSnapshot && (
+                  <span className="absolute top-0.5 right-0.5 flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                  </span>
+                )}
+              </button>
             </div>
           </div>
         </div>
