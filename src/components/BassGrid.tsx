@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BassStep } from '@/utils/bassTypes';
+import { BassStep, BassScale } from '@/utils/bassTypes';
 import { Language, t } from '@/utils/i18n';
 import { Volume2, RotateCcw, Clock } from 'lucide-react';
 
@@ -14,6 +14,18 @@ interface BassGridProps {
   patternLength: 16 | 32 | 64;
   lang: Language;
   onAudition: () => void;
+  keyVal: string;
+  scale: BassScale;
+}
+
+function getScaleLabel(scale: BassScale, lang: Language): string {
+  const labels: Record<BassScale, Record<Language, string>> = {
+    minor: { ko: '단음계 (Minor)', en: 'Minor' },
+    major: { ko: '장음계 (Major)', en: 'Major' },
+    minorPentatonic: { ko: '마이너 펜타토닉', en: 'Minor Pentatonic' },
+    majorPentatonic: { ko: '메이저 펜타토닉', en: 'Major Pentatonic' }
+  };
+  return labels[scale]?.[lang] || scale;
 }
 
 export default function BassGrid({
@@ -26,7 +38,9 @@ export default function BassGrid({
   onBarChange,
   patternLength,
   lang,
-  onAudition
+  onAudition,
+  keyVal,
+  scale
 }: BassGridProps) {
   const [isMouseDown, setIsMouseDown] = useState(false);
   const [dragMode, setDragMode] = useState<boolean | null>(null);
@@ -144,9 +158,18 @@ export default function BassGrid({
             }
 
             const offsetSign = (step.offset ?? 0) > 0 ? `+${step.offset}` : `${step.offset ?? 0}`;
-            const tooltipText = lang === 'ko'
-              ? `베이스 스텝 ${globalIdx + 1} | 노트: ${step.noteName}${step.octave} (MIDI ${step.midiNote}) | 벨로시티: ${velocity} | 길이: ${step.lengthSteps}스텝 | 오프셋: ${offsetSign}틱`
-              : `Bass Step ${globalIdx + 1} | Note: ${step.noteName}${step.octave} (MIDI ${step.midiNote}) | Velocity: ${velocity} | Length: ${step.lengthSteps} steps | Offset: ${offsetSign} ticks`;
+            const scaleLabel = getScaleLabel(scale, lang);
+
+            let tooltipText = '';
+            if (isActive) {
+              tooltipText = lang === 'ko'
+                ? `${step.noteName}${step.octave} (조: ${keyVal} ${scaleLabel}) | 벨로시티: ${velocity} | 길이: ${step.lengthSteps}스텝 | 오프셋: ${offsetSign}틱`
+                : `${step.noteName}${step.octave} (Key: ${keyVal} ${scaleLabel}) | Velocity: ${velocity} | Length: ${step.lengthSteps} ${step.lengthSteps > 1 ? 'steps' : 'step'} | Offset: ${offsetSign} ${Math.abs(step.offset ?? 0) === 1 ? 'tick' : 'ticks'}`;
+            } else {
+              tooltipText = lang === 'ko'
+                ? `베이스 스텝 ${globalIdx + 1} (조: ${keyVal} ${scaleLabel})`
+                : `Bass Step ${globalIdx + 1} (Key: ${keyVal} ${scaleLabel})`;
+            }
 
             return (
               <button

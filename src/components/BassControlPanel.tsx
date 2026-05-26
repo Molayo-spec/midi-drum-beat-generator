@@ -167,6 +167,12 @@ export default function BassControlPanel({
         </div>
       </div>
 
+      {/* Helper text for Key/Scale */}
+      <div className="text-[11px] text-[#9AA4B5] leading-relaxed bg-[#101726]/[0.15] border border-white/[0.04] rounded-xl p-3 flex items-start gap-2">
+        <span className="text-[#E7C98A] font-bold">💡</span>
+        <span>{t('bassScaleHelperText', lang)}</span>
+      </div>
+
       {/* Generator Section */}
       <div className="rounded-xl border border-white/[0.08] bg-[#101726]/[0.3] p-4 space-y-3">
         <div className="flex items-center justify-between border-b border-white/[0.04] pb-2 flex-wrap gap-2">

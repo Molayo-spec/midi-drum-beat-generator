@@ -180,6 +180,8 @@ export class SynthSynthesizer implements ISynthesizer {
 
 // Global Audio Engine that schedules notes using Web Audio API clock
 export class AudioEngine {
+  static activeAudioEngines = new Set<AudioEngine>();
+
   private ctx: AudioContext | null = null;
   private synthesizer: ISynthesizer;
   private drumEngine: DrumPreviewEngine | null = null;
@@ -198,11 +200,29 @@ export class AudioEngine {
   
   private onStepPlayCallback?: (step: number) => void;
 
+  private disposed = false;
+  private playbackToken = 0;
+
+  static disposeAll(): void {
+    AudioEngine.activeAudioEngines.forEach(engine => {
+      try {
+        engine.dispose();
+      } catch (e) {
+        console.error('Error disposing AudioEngine in disposeAll:', e);
+      }
+    });
+    AudioEngine.activeAudioEngines.clear();
+  }
+
   constructor(synthesizer: ISynthesizer = new SynthSynthesizer()) {
     this.synthesizer = synthesizer;
+    this.disposed = false;
+    this.playbackToken = 0;
+    AudioEngine.activeAudioEngines.add(this);
   }
 
   private initAudioContext(): void {
+    if (this.disposed) return;
     if (!this.ctx) {
       // @ts-expect-error - standard AudioContext fallback
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -242,10 +262,21 @@ export class AudioEngine {
     bpm: number, 
     onStepPlay: (step: number) => void
   ): void {
+    if (this.disposed) {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[DrumEngine Lifecycle] start skipped: disposed');
+      }
+      return;
+    }
     if (this.isPlaying) return;
     
     this.initAudioContext();
     if (!this.ctx) return;
+
+    this.playbackToken++;
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[DrumEngine Lifecycle] start token=${this.playbackToken}`);
+    }
 
     this.isPlaying = true;
     this.grid = grid;
@@ -255,13 +286,28 @@ export class AudioEngine {
     this.currentStep = 0;
     this.nextNoteTime = this.ctx.currentTime + 0.05; // Short delay to start smoothly
 
+    const localToken = this.playbackToken;
     // Start scheduling loop
-    this.timerId = setInterval(() => this.scheduler(), this.scheduleInterval);
+    this.timerId = setInterval(() => {
+      if (this.disposed || !this.isPlaying || localToken !== this.playbackToken) {
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`[DrumEngine Lifecycle] scheduler skipped: disposed/token mismatch`);
+        }
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+        return;
+      }
+      this.scheduler();
+    }, this.scheduleInterval);
   }
 
   stop(): void {
-    if (!this.isPlaying) return;
-    
+    this.playbackToken++;
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[DrumEngine Lifecycle] stop token=${this.playbackToken}`);
+    }
     this.isPlaying = false;
     if (this.timerId) {
       clearInterval(this.timerId);
@@ -269,12 +315,38 @@ export class AudioEngine {
     }
   }
 
+  dispose(): void {
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[DrumEngine Lifecycle] dispose token=${this.playbackToken}`);
+    }
+    this.disposed = true;
+    this.stop();
+    AudioEngine.activeAudioEngines.delete(this);
+
+    if (this.drumEngine) {
+      this.drumEngine.dispose();
+      this.drumEngine = null;
+    }
+    if (this.ctx) {
+      try {
+        if (this.ctx.state !== 'closed') {
+          this.ctx.close();
+        }
+      } catch (e) {
+        console.warn('Failed to close AudioContext in AudioEngine:', e);
+      }
+      this.ctx = null;
+    }
+  }
+
   updateParams(grid: DrumGrid, bpm: number): void {
+    if (this.disposed) return;
     this.grid = grid;
     this.bpm = bpm;
   }
 
   audition(instrument: InstrumentId): void {
+    if (this.disposed) return;
     this.initAudioContext();
     if (!this.ctx || !this.drumEngine) return;
     
@@ -283,6 +355,7 @@ export class AudioEngine {
   }
 
   private scheduler(): void {
+    if (this.disposed || !this.isPlaying) return;
     if (!this.ctx || !this.grid) return;
 
     // While there are notes to play before the next interval
@@ -295,8 +368,10 @@ export class AudioEngine {
       // Schedule visual callback slightly early, synchronized with current time
       const visualStep = this.currentStep;
       const callbackTimeMs = (this.nextNoteTime - this.ctx.currentTime) * 1000;
+      const localToken = this.playbackToken;
+
       setTimeout(() => {
-        if (this.isPlaying && this.onStepPlayCallback) {
+        if (!this.disposed && this.isPlaying && localToken === this.playbackToken && this.onStepPlayCallback) {
           this.onStepPlayCallback(visualStep);
         }
       }, Math.max(0, callbackTimeMs));
@@ -308,6 +383,7 @@ export class AudioEngine {
   }
 
   private schedulePlay(stepIndex: number, time: number): void {
+    if (this.disposed || !this.isPlaying) return;
     if (!this.ctx || !this.grid || !this.drumEngine) return;
 
     // Loop through each instrument track
@@ -332,6 +408,6 @@ export class AudioEngine {
   }
 
   getPlayingStatus(): boolean {
-    return this.isPlaying;
+    return this.isPlaying && !this.disposed;
   }
 }

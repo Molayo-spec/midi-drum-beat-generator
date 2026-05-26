@@ -162,6 +162,7 @@ export const TRANSLATIONS = {
     indiePopDesc: '헐렁하고 사람 손맛이 있는 중간 텐션의 팝 밴드 드럼',
     createBassline: '베이스라인 만들기',
     createBasslineDesc: '현재 드럼 패턴을 바탕으로 베이스라인 초안을 만듭니다.',
+    bassScaleHelperText: '일부 단순 전략은 루트/5도 중심이라 음계 변경 시 노트 변화가 적을 수 있습니다. Key 변경은 루트 음을 바꾸고, Scale 변경은 3도/7도/펜타토닉 음을 쓰는 전략에서 더 잘 드러납니다.',
 
     // DrumGrid UI
     instruments: '악기',
@@ -384,6 +385,7 @@ export const TRANSLATIONS = {
     indiePopDesc: 'Loose human-feel mid-tension pop band drums',
     createBassline: 'Create Bassline',
     createBasslineDesc: 'Create a bassline draft from the current drum pattern.',
+    bassScaleHelperText: 'Some simple strategies use mostly root and fifth notes, so scale changes may be subtle. Key changes move the root note; scale changes are most visible in strategies that use thirds, sevenths, or pentatonic tones.',
 
     // DrumGrid UI
     instruments: 'Instruments',

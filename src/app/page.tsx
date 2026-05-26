@@ -204,8 +204,9 @@ export default function Home() {
     setMounted(true);
 
     return () => {
-      // Stop engine on unmount
-      engine.stop();
+      // Dispose engine on unmount
+      engine.dispose();
+      audioEngineRef.current = null;
     };
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -408,6 +409,12 @@ export default function Home() {
 
   const handleCreateBassline = () => {
     try {
+      if (audioEngineRef.current) {
+        audioEngineRef.current.stop();
+      }
+      setIsPlaying(false);
+      setCurrentStep(null);
+
       saveDrumSnapshot({
         patternLength: patternLength as 16 | 32 | 64,
         bpm,

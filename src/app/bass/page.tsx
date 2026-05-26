@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { BassScale, BassSoundPreset, BassStep, createEmptyBassSteps } from '@/utils/bassTypes';
 import { BassStrategy, generateBassline } from '@/utils/bassGenerator';
@@ -12,6 +12,7 @@ import BassGrid from '@/components/BassGrid';
 import BassControlPanel from '@/components/BassControlPanel';
 import { bassSynthEngine } from '@/utils/bassSynthEngine';
 import { exportBassToMidi } from '@/utils/bassMidiExport';
+import { AudioEngine } from '@/utils/audioEngine';
 import { ArrowLeft, Music, Activity } from 'lucide-react';
 
 export default function BassPage() {
@@ -36,9 +37,17 @@ export default function BassPage() {
   const [currentBar, setCurrentBar] = useState<number>(0);
   const [volume, setVolume] = useState<number>(0.7);
 
+  const playbackTokenRef = useRef(0);
+  const currentBarRef = useRef(currentBar);
+
+  useEffect(() => {
+    currentBarRef.current = currentBar;
+  }, [currentBar]);
+
   // Load storage details on client mount
   useEffect(() => {
     setMounted(true);
+    AudioEngine.disposeAll();
 
     // Sync language
     const savedLang = safeStorage.getItem('midi_drum_language') as Language;
@@ -112,7 +121,7 @@ export default function BassPage() {
   // Cleanup synth on unmount
   useEffect(() => {
     return () => {
-      bassSynthEngine.stopAll();
+      bassSynthEngine.dispose();
     };
   }, []);
 
@@ -120,43 +129,85 @@ export default function BassPage() {
   useEffect(() => {
     if (!isPlaying) {
       setCurrentStep(null);
-      bassSynthEngine.stopAll();
+      bassSynthEngine.stopAll('stop-trigger');
       return;
+    }
+
+    playbackTokenRef.current++;
+    const localToken = playbackTokenRef.current;
+
+    const startBar = currentBarRef.current;
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[Bass Scheduler] restart token=${localToken} fromStep=${startBar * 16}`);
     }
 
     const intervalMs = (60 / bpm / 4) * 1000;
     // Playhead index start
-    let step = currentBar * 16;
+    let step = startBar * 16;
 
     const triggerNote = (stepIdx: number) => {
+      if (localToken !== playbackTokenRef.current) {
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`[Bass Scheduler] skipped old token=${localToken} current=${playbackTokenRef.current}`);
+        }
+        return;
+      }
       const s = steps[stepIdx];
       if (s && s.active) {
-        bassSynthEngine.playBassNote(s.midiNote, s.velocity, s.lengthSteps, s.offset);
+        bassSynthEngine.playBassNote(s.midiNote, s.velocity, s.lengthSteps, s.offset, stepIdx);
       }
     };
 
     // Trigger note at initial step
     setCurrentStep(step);
+    if (process.env.NODE_ENV === 'development') {
+      const hasActiveNotes = steps.some(s => s.active);
+      if (!hasActiveNotes) {
+        console.log('[BassEngine EmptyGrid] no active notes scheduled');
+      }
+    }
     triggerNote(step);
 
     const intervalId = setInterval(() => {
+      if (localToken !== playbackTokenRef.current) {
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`[Bass Scheduler] skipped old token=${localToken} current=${playbackTokenRef.current}`);
+        }
+        clearInterval(intervalId);
+        return;
+      }
+
+      const prevStep = step;
       step = (step + 1) % patternLength;
       setCurrentStep(step);
       
       // Auto-focus the bar viewport corresponding to the playhead step
       const stepBar = Math.floor(step / 16);
-      if (stepBar !== currentBar) {
+      if (stepBar !== currentBarRef.current) {
         setCurrentBar(stepBar);
+      }
+
+      if (process.env.NODE_ENV === 'development') {
+        const hasActiveNotes = steps.some(s => s.active);
+        if (!hasActiveNotes) {
+          console.log('[BassEngine EmptyGrid] no active notes scheduled');
+        } else {
+          const activeVoices = bassSynthEngine.getActiveVoicesCount();
+          console.log(`[BassEngine Boundary] fromStep=${prevStep} toStep=${step} activeVoices=${activeVoices}`);
+        }
       }
 
       triggerNote(step);
     }, intervalMs);
 
     return () => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`[Bass Scheduler] stop token=${localToken} reason=pattern-change`);
+      }
       clearInterval(intervalId);
-      bassSynthEngine.stopAll();
+      bassSynthEngine.stopAll('pattern-change');
     };
-  }, [isPlaying, bpm, steps, patternLength, currentBar]);
+  }, [isPlaying, bpm, steps, patternLength]);
 
   // Handle single note toggle on/off
   const handleStepToggle = (stepIdx: number, active: boolean) => {
@@ -186,6 +237,11 @@ export default function BassPage() {
 
   // Generate strategy
   const handleApplyStrategy = (strategy: BassStrategy) => {
+    if (process.env.NODE_ENV === 'development') {
+      const activeVoices = bassSynthEngine.getActiveVoicesCount();
+      console.log(`[Bass Pattern Replace] from=${selectedBassStrategy} to=${strategy} isPlaying=${isPlaying} currentStep=${currentStep} activeVoices=${activeVoices} token=${playbackTokenRef.current}`);
+    }
+
     setSelectedBassStrategy(strategy);
     const fallbackSnapshot = drumSnapshot || {
       patternLength,
@@ -351,6 +407,8 @@ export default function BassPage() {
             patternLength={patternLength}
             lang={lang}
             onAudition={handleAudition}
+            keyVal={keyVal}
+            scale={scale}
           />
         </div>
       </div>
