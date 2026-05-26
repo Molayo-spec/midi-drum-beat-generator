@@ -8,10 +8,12 @@ import { BassStrategy, generateBassline } from '@/utils/bassGenerator';
 import { loadDrumSnapshot, loadBassDraft, saveBassDraft, safeStorage, DrumSnapshot } from '@/utils/bassStorage';
 import { getMidiNotesForScale } from '@/utils/bassTheory';
 import { Language } from '@/utils/i18n';
+import { DrumGrid } from '@/types';
 import BassGrid from '@/components/BassGrid';
 import BassControlPanel from '@/components/BassControlPanel';
 import { bassSynthEngine } from '@/utils/bassSynthEngine';
 import { exportBassToMidi } from '@/utils/bassMidiExport';
+import { exportSessionMidi } from '@/utils/sessionMidiExport';
 import { AudioEngine } from '@/utils/audioEngine';
 import { ArrowLeft, Music, Activity } from 'lucide-react';
 
@@ -301,6 +303,25 @@ export default function BassPage() {
     });
   };
 
+  const handleExportSessionMidi = () => {
+    const drumGrid = drumSnapshot?.grid || {};
+    exportSessionMidi({
+      drumGrid: drumGrid as DrumGrid,
+      bassPattern: {
+        patternLength,
+        bpm,
+        key: keyVal,
+        scale,
+        soundPreset,
+        steps
+      },
+      selectedBassStrategy,
+      genrePresetId: drumSnapshot?.selectedPresetId,
+      appliedTimingLabel: drumSnapshot?.appliedTimingLabel,
+      previewKit: drumSnapshot?.previewKit
+    });
+  };
+
   // Render Loading Fallback for SSR hydration safety
   if (!mounted) {
     return (
@@ -392,6 +413,7 @@ export default function BassPage() {
             volume={volume}
             onVolumeChange={setVolume}
             onExportMidi={handleExportMidi}
+            onExportSessionMidi={handleExportSessionMidi}
             lang={lang}
           />
 

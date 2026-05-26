@@ -40,6 +40,8 @@ export interface DrumSnapshot {
   patternLength: 16 | 32 | 64;
   bpm: number;
   selectedPresetId?: string;
+  appliedTimingLabel?: string;
+  previewKit?: 'clean' | 'punchy';
   grid: Record<string, { active: boolean; velocity: number; offset: number }[]>;
 }
 

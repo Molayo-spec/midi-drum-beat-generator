@@ -213,6 +213,13 @@ export const TRANSLATIONS = {
     showGuide: '[ 펼치기 ]',
     hideGuide: '[ 접기 ]',
 
+    sessionMidiExport: '세션 MIDI 내보내기',
+    sessionMidiExportDescription: '드럼+베이스 세션을 하나의 멀티트랙 MIDI로 내보냅니다.',
+    sessionMidiExportSuccess: '세션 MIDI 내보내기 완료',
+    sessionMidiExportFailed: '세션 MIDI 내보내기 실패',
+    sessionMetadata: '세션 메타데이터',
+    multitrackMidi: '멀티트랙 MIDI',
+
     // Velocity Visual Feedback tooltips
     velocity: '벨로시티',
     offset: '오프셋',
@@ -435,6 +442,13 @@ export const TRANSLATIONS = {
 
     showGuide: '[ Show ]',
     hideGuide: '[ Hide ]',
+
+    sessionMidiExport: 'Export Session MIDI',
+    sessionMidiExportDescription: 'Export drums and bass as one multitrack MIDI session.',
+    sessionMidiExportSuccess: 'Session MIDI export complete',
+    sessionMidiExportFailed: 'Session MIDI export failed',
+    sessionMetadata: 'Session Metadata',
+    multitrackMidi: 'Multitrack MIDI',
 
     // Velocity Visual Feedback tooltips
     velocity: 'Velocity',

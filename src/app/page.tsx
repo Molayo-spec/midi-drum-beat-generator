@@ -419,6 +419,8 @@ export default function Home() {
         patternLength: patternLength as 16 | 32 | 64,
         bpm,
         selectedPresetId,
+        appliedTimingLabel,
+        previewKit,
         grid
       });
       router.push('/bass');
@@ -940,18 +942,26 @@ export default function Home() {
         />
 
         {/* Header Title Section */}
-        <div className="mb-8 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl bg-gradient-to-r from-[#D8B56A] via-[#E7C98A] to-[#F0A9C2] bg-clip-text text-transparent">
-              {t('appTitle', lang)}
-            </h1>
-            <p className="mt-2 text-sm text-[#9AA4B5] max-w-xl">
-              {t('appSub', lang)}
-            </p>
+        <div className="mb-8 text-center md:text-left flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex flex-col items-center md:flex-row md:items-center gap-4 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="MIDI Drum Beat Generator Logo"
+              className="h-16 w-16 md:h-[72px] md:w-[72px] object-contain rounded-xl border border-white/[0.08] p-1 bg-white/[0.02] shadow-md shadow-black/[0.2]"
+            />
+            <div className="flex flex-col items-center md:items-start">
+              <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl bg-gradient-to-r from-[#D8B56A] via-[#E7C98A] to-[#F0A9C2] bg-clip-text text-transparent md:whitespace-nowrap">
+                {t('appTitle', lang)}
+              </h1>
+              <p className="mt-1.5 text-sm text-[#9AA4B5] max-w-xl">
+                {t('appSub', lang)}
+              </p>
+            </div>
           </div>
           
           {/* Audio State, Preview Settings & Language toggle Badge */}
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-xs font-medium text-[#9AA4B5] bg-[#0B1220] border border-white/[0.08] px-4 py-2.5 rounded-xl backdrop-blur-md animate-fade-in">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3 text-xs font-medium text-[#9AA4B5] bg-[#0B1220] border border-white/[0.08] px-3 py-2 rounded-xl backdrop-blur-md animate-fade-in max-w-full md:max-w-lg shrink">
             {/* Language Selector */}
             <div className="flex items-center gap-1 bg-[#101726]/[0.4] p-0.5 rounded-lg border border-white/[0.06] shrink-0">
               <button
@@ -1014,7 +1024,7 @@ export default function Home() {
                 max="100"
                 value={previewVolume}
                 onChange={handleVolumeChange}
-                className="w-16 md:w-20 h-1 rounded-lg bg-[#101726] appearance-none cursor-pointer accent-[#D8B56A] border border-white/[0.04]"
+                className="w-12 md:w-16 h-1 rounded-lg bg-[#101726] appearance-none cursor-pointer accent-[#D8B56A] border border-white/[0.04]"
               />
               <span className="w-8 text-[10px] text-[#9AA4B5] text-right">{previewVolume}%</span>
             </div>
@@ -1024,7 +1034,7 @@ export default function Home() {
             {/* Audio Context Status */}
             <div className="flex items-center gap-2 shrink-0">
               <span className={`h-2 w-2 rounded-full ${isPlaying ? 'bg-[#E5A96A] animate-pulse' : 'bg-slate-650'}`} />
-              <span>{t('audioStatus', lang)}: {mounted ? t('audioActive', lang) : t('audioOffline', lang)}</span>
+              <span>{lang === 'ko' ? '오디오' : 'Audio'}: {mounted ? t('audioActive', lang) : t('audioOffline', lang)}</span>
             </div>
           </div>
         </div>

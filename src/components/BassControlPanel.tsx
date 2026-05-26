@@ -21,6 +21,7 @@ interface BassControlPanelProps {
   volume: number;
   onVolumeChange: (vol: number) => void;
   onExportMidi: () => void;
+  onExportSessionMidi: () => void;
   lang: Language;
 }
 
@@ -52,6 +53,7 @@ export default function BassControlPanel({
   volume,
   onVolumeChange,
   onExportMidi,
+  onExportSessionMidi,
   lang
 }: BassControlPanelProps) {
 
@@ -110,15 +112,31 @@ export default function BassControlPanel({
           </div>
         </div>
 
-        {/* Export Action */}
-        <button
-          onClick={onExportMidi}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-[#D8B56A] hover:bg-[#E7C98A] text-slate-950 px-4 py-3 text-xs font-bold transition-all shadow-md shadow-[#D8B56A]/[0.15]"
-          title={lang === 'ko' ? '채널 1 베이스라인 MIDI 파일을 내보냅니다' : 'Export Channel 1 Bassline MIDI File'}
-        >
-          <Download size={13} className="text-slate-950" />
-          <span>{lang === 'ko' ? '베이스 MIDI 내보내기' : 'Export Bass MIDI'}</span>
-        </button>
+        {/* Export Actions */}
+        <div className="flex flex-col gap-1.5 items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={onExportMidi}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#E9EDF5] border border-white/[0.08] px-4 py-3 text-xs font-bold transition-all"
+              title={lang === 'ko' ? '채널 1 베이스라인 MIDI 파일을 내보냅니다' : 'Export Channel 1 Bassline MIDI File'}
+            >
+              <Download size={13} />
+              <span>{lang === 'ko' ? '베이스 MIDI 내보내기' : 'Export Bass MIDI'}</span>
+            </button>
+
+            <button
+              onClick={onExportSessionMidi}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#D8B56A] hover:bg-[#E7C98A] text-slate-950 px-4 py-3 text-xs font-bold transition-all shadow-md shadow-[#D8B56A]/[0.15]"
+              title={t('sessionMidiExportDescription', lang)}
+            >
+              <Download size={13} className="text-slate-950" />
+              <span>{t('sessionMidiExport', lang)}</span>
+            </button>
+          </div>
+          <span className="text-[10px] text-[#9AA4B5] font-medium text-right max-w-[280px]">
+            {t('sessionMidiExportDescription', lang)}
+          </span>
+        </div>
       </div>
 
       {/* Selectors Group: Key, Scale, Synth Preset */}
