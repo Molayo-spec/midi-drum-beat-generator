@@ -16,6 +16,7 @@ import { exportBassToMidi } from '@/utils/bassMidiExport';
 import { exportSessionMidi } from '@/utils/sessionMidiExport';
 import { AudioEngine } from '@/utils/audioEngine';
 import { CombinedPreviewMode, combinedPreviewEngine } from '@/utils/combinedPreviewEngine';
+import { buildSessionMetadata } from '@/utils/sessionMetadata';
 import { ArrowLeft, Music, Activity } from 'lucide-react';
 
 export default function BassPage() {
@@ -47,6 +48,26 @@ export default function BassPage() {
   useEffect(() => {
     currentBarRef.current = currentBar;
   }, [currentBar]);
+
+  const hasPlayableDrumSnapshot = (() => {
+    if (!drumSnapshot || !drumSnapshot.grid) return false;
+    let count = 0;
+    Object.values(drumSnapshot.grid).forEach(steps => {
+      if (Array.isArray(steps)) {
+        steps.forEach(step => {
+          if (step && step.active) count++;
+        });
+      }
+    });
+    return count > 0;
+  })();
+
+  // Auto-fallback previewMode to bass-only if there are no playable drum notes
+  useEffect(() => {
+    if (mounted && !hasPlayableDrumSnapshot && previewMode === 'drum-bass') {
+      setPreviewMode('bass-only');
+    }
+  }, [mounted, hasPlayableDrumSnapshot, previewMode]);
 
   // Load storage details on client mount
   useEffect(() => {
@@ -319,6 +340,20 @@ export default function BassPage() {
     );
   }
 
+  const sessionMetadata = buildSessionMetadata({
+    bpm,
+    patternLength,
+    key: keyVal,
+    scale,
+    selectedBassStrategy,
+    genrePresetId: drumSnapshot?.selectedPresetId,
+    appliedTimingLabel: drumSnapshot?.appliedTimingLabel,
+    previewKit: drumSnapshot?.previewKit,
+    soundPreset,
+    drumGrid: (drumSnapshot?.grid || {}) as DrumGrid,
+    bassSteps: steps
+  });
+
   return (
     <div className="min-h-screen bg-[#060912] text-[#E9EDF5] font-sans selection:bg-[#D8B56A]/[0.3] selection:text-white">
       
@@ -382,12 +417,17 @@ export default function BassPage() {
         {/* Workspace body grid layout */}
         <div className="flex flex-col gap-6">
           {/* Fallback Warning Notice */}
-          {previewMode === 'drum-bass' && !drumSnapshot && (
+          {!drumSnapshot ? (
             <div className="rounded-xl border border-rose-500/[0.2] bg-rose-500/[0.05] p-3 text-xs text-rose-400 font-semibold flex items-center gap-2 animate-pulse">
               <span className="text-sm">⚠️</span>
               <span>{t('noDrumSnapshot', lang)}</span>
             </div>
-          )}
+          ) : !hasPlayableDrumSnapshot ? (
+            <div className="rounded-xl border border-rose-500/[0.2] bg-rose-500/[0.05] p-3 text-xs text-rose-400 font-semibold flex items-center gap-2 animate-pulse">
+              <span className="text-sm">⚠️</span>
+              <span>{t('noPlayableDrumNotes', lang)}</span>
+            </div>
+          ) : null}
 
           {/* Controls */}
           <BassControlPanel
@@ -411,6 +451,8 @@ export default function BassPage() {
             previewMode={previewMode}
             onPreviewModeChange={setPreviewMode}
             hasDrumSnapshot={!!drumSnapshot}
+            hasPlayableDrumSnapshot={hasPlayableDrumSnapshot}
+            sessionMetadata={sessionMetadata}
           />
 
           {/* Grid View */}

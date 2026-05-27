@@ -3,6 +3,22 @@ import { BassSoundPreset, BassStep } from './bassTypes';
 import { DrumPreviewEngine } from './drumPreviewEngine';
 import { bassSynthEngine } from './bassSynthEngine';
 
+const countActiveDrumEvents = (grid: DrumGrid | null): number => {
+  if (!grid) return 0;
+  let count = 0;
+  for (const instId in grid) {
+    const steps = grid[instId as keyof DrumGrid];
+    if (Array.isArray(steps)) {
+      for (let i = 0; i < steps.length; i++) {
+        if (steps[i] && steps[i].active) {
+          count++;
+        }
+      }
+    }
+  }
+  return count;
+};
+
 export type CombinedPreviewMode = 'bass-only' | 'drum-bass';
 
 export interface CombinedPreviewInput {
@@ -95,41 +111,48 @@ class CombinedPreviewEngine {
 
       // 1. Play drum sounds if in drum-bass mode
       if (this.mode === 'drum-bass' && this.drumGrid && this.drumEngine) {
-        const stepDuration = 60 / this.bpm / 4;
-        let drumTriggeredCount = 0;
-
-        INSTRUMENTS.forEach(inst => {
-          const steps = this.drumGrid![inst.id];
-          const s = steps ? steps[stepIdx] : null;
-          if (s && s.active) {
-            const offsetSec = (s.offset / 32) * stepDuration;
-            const targetTime = now + offsetSec;
-
-            // Duplicate trigger guard check
-            const last = this.lastDrumTriggers[inst.id];
-            const timeDelta = last ? Math.abs(targetTime - last.time) : 999;
-            if (last && last.stepIdx === stepIdx && timeDelta < 0.08) {
-              if (process.env.NODE_ENV === 'development') {
-                console.log(`[Combined Preview] duplicate skipped step=${stepIdx} type=${inst.id}`);
-              }
-              return;
-            }
-
-            this.lastDrumTriggers[inst.id] = { stepIdx, time: targetTime };
-            drumTriggeredCount++;
-
-            let startTime = targetTime;
-            if (startTime < now + 0.005) {
-              startTime = now + 0.005;
-            }
-            this.drumEngine!.playInstrument(inst.id, startTime, s.velocity);
+        const drumEventsCount = countActiveDrumEvents(this.drumGrid);
+        if (drumEventsCount === 0) {
+          if (process.env.NODE_ENV === 'development' && stepIdx === 0) {
+            console.log('[Combined Preview] no playable drum events; fallback to bass-only');
           }
-        });
+        } else {
+          const stepDuration = 60 / this.bpm / 4;
+          let drumTriggeredCount = 0;
 
-        if (process.env.NODE_ENV === 'development' && drumTriggeredCount > 0) {
-          const bassStep = this.bassSteps[stepIdx];
-          const bassActive = !!(bassStep && bassStep.active);
-          console.log(`[Combined Preview] step=${stepIdx} drumEvents=${drumTriggeredCount} bassActive=${bassActive}`);
+          INSTRUMENTS.forEach(inst => {
+            const steps = this.drumGrid![inst.id];
+            const s = steps ? steps[stepIdx] : null;
+            if (s && s.active) {
+              const offsetSec = (s.offset / 32) * stepDuration;
+              const targetTime = now + offsetSec;
+
+              // Duplicate trigger guard check
+              const last = this.lastDrumTriggers[inst.id];
+              const timeDelta = last ? Math.abs(targetTime - last.time) : 999;
+              if (last && last.stepIdx === stepIdx && timeDelta < 0.08) {
+                if (process.env.NODE_ENV === 'development') {
+                  console.log(`[Combined Preview] duplicate skipped step=${stepIdx} type=${inst.id}`);
+                }
+                return;
+              }
+
+              this.lastDrumTriggers[inst.id] = { stepIdx, time: targetTime };
+              drumTriggeredCount++;
+
+              let startTime = targetTime;
+              if (startTime < now + 0.005) {
+                startTime = now + 0.005;
+              }
+              this.drumEngine!.playInstrument(inst.id, startTime, s.velocity);
+            }
+          });
+
+          if (process.env.NODE_ENV === 'development' && drumTriggeredCount > 0) {
+            const bassStep = this.bassSteps[stepIdx];
+            const bassActive = !!(bassStep && bassStep.active);
+            console.log(`[Combined Preview] step=${stepIdx} drumEvents=${drumTriggeredCount} bassActive=${bassActive}`);
+          }
         }
       }
 
@@ -251,41 +274,48 @@ class CombinedPreviewEngine {
 
       // 1. Play drum sounds if in drum-bass mode
       if (this.mode === 'drum-bass' && this.drumGrid && this.drumEngine) {
-        const stepDuration = 60 / this.bpm / 4;
-        let drumTriggeredCount = 0;
-
-        INSTRUMENTS.forEach(inst => {
-          const steps = this.drumGrid![inst.id];
-          const s = steps ? steps[stepIdx] : null;
-          if (s && s.active) {
-            const offsetSec = (s.offset / 32) * stepDuration;
-            const targetTime = now + offsetSec;
-
-            // Duplicate trigger guard check
-            const last = this.lastDrumTriggers[inst.id];
-            const timeDelta = last ? Math.abs(targetTime - last.time) : 999;
-            if (last && last.stepIdx === stepIdx && timeDelta < 0.08) {
-              if (process.env.NODE_ENV === 'development') {
-                console.log(`[Combined Preview] duplicate skipped step=${stepIdx} type=${inst.id}`);
-              }
-              return;
-            }
-
-            this.lastDrumTriggers[inst.id] = { stepIdx, time: targetTime };
-            drumTriggeredCount++;
-
-            let startTime = targetTime;
-            if (startTime < now + 0.005) {
-              startTime = now + 0.005;
-            }
-            this.drumEngine!.playInstrument(inst.id, startTime, s.velocity);
+        const drumEventsCount = countActiveDrumEvents(this.drumGrid);
+        if (drumEventsCount === 0) {
+          if (process.env.NODE_ENV === 'development' && stepIdx === 0) {
+            console.log('[Combined Preview] no playable drum events; fallback to bass-only');
           }
-        });
+        } else {
+          const stepDuration = 60 / this.bpm / 4;
+          let drumTriggeredCount = 0;
 
-        if (process.env.NODE_ENV === 'development' && drumTriggeredCount > 0) {
-          const bassStep = this.bassSteps[stepIdx];
-          const bassActive = !!(bassStep && bassStep.active);
-          console.log(`[Combined Preview] step=${stepIdx} drumEvents=${drumTriggeredCount} bassActive=${bassActive}`);
+          INSTRUMENTS.forEach(inst => {
+            const steps = this.drumGrid![inst.id];
+            const s = steps ? steps[stepIdx] : null;
+            if (s && s.active) {
+              const offsetSec = (s.offset / 32) * stepDuration;
+              const targetTime = now + offsetSec;
+
+              // Duplicate trigger guard check
+              const last = this.lastDrumTriggers[inst.id];
+              const timeDelta = last ? Math.abs(targetTime - last.time) : 999;
+              if (last && last.stepIdx === stepIdx && timeDelta < 0.08) {
+                if (process.env.NODE_ENV === 'development') {
+                  console.log(`[Combined Preview] duplicate skipped step=${stepIdx} type=${inst.id}`);
+                }
+                return;
+              }
+
+              this.lastDrumTriggers[inst.id] = { stepIdx, time: targetTime };
+              drumTriggeredCount++;
+
+              let startTime = targetTime;
+              if (startTime < now + 0.005) {
+                startTime = now + 0.005;
+              }
+              this.drumEngine!.playInstrument(inst.id, startTime, s.velocity);
+            }
+          });
+
+          if (process.env.NODE_ENV === 'development' && drumTriggeredCount > 0) {
+            const bassStep = this.bassSteps[stepIdx];
+            const bassActive = !!(bassStep && bassStep.active);
+            console.log(`[Combined Preview] step=${stepIdx} drumEvents=${drumTriggeredCount} bassActive=${bassActive}`);
+          }
         }
       }
 

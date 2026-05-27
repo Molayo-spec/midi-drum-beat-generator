@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BassScale, BassSoundPreset } from '@/utils/bassTypes';
 import { BassStrategy } from '@/utils/bassGenerator';
 import { Language, t } from '@/utils/i18n';
 import { Play, Square, Download, Sparkles, HelpCircle } from 'lucide-react';
 import { KEYS } from '@/utils/bassTheory';
 import { CombinedPreviewMode } from '@/utils/combinedPreviewEngine';
+import { SessionMetadata } from '@/utils/sessionMetadata';
 
 interface BassControlPanelProps {
   keyVal: string;
@@ -27,6 +28,8 @@ interface BassControlPanelProps {
   previewMode: CombinedPreviewMode;
   onPreviewModeChange: (mode: CombinedPreviewMode) => void;
   hasDrumSnapshot: boolean;
+  hasPlayableDrumSnapshot: boolean;
+  sessionMetadata?: SessionMetadata;
 }
 
 function getStrategyLabel(strategy: BassStrategy, lang: Language): string {
@@ -36,7 +39,10 @@ function getStrategyLabel(strategy: BassStrategy, lang: Language): string {
     'indie-pulse': { ko: '인디 펄스', en: 'Indie Pulse' },
     'pop-bounce': { ko: '팝 바운스 베이스', en: 'Pop Bounce Bass' },
     'edm-offbeat': { ko: 'EDM 오프비트', en: 'EDM Offbeat' },
-    'trap-sub': { ko: '트랩 서브', en: 'Trap Sub' }
+    'trap-sub': { ko: '트랩 서브', en: 'Trap Sub' },
+    'ballad-root-hold': { ko: '발라드 루트 홀드', en: 'Ballad Root Hold' },
+    'funk-pocket': { ko: '펑크 포켓 베이스', en: 'Funk Pocket Bass' },
+    'reggaeton-dembow': { ko: '레게톤 뎀보우 베이스', en: 'Reggaeton Dembow Bass' }
   };
   return labels[strategy]?.[lang] || strategy;
 }
@@ -61,8 +67,12 @@ export default function BassControlPanel({
   lang,
   previewMode,
   onPreviewModeChange,
-  hasDrumSnapshot
+  hasDrumSnapshot,
+  hasPlayableDrumSnapshot,
+  sessionMetadata
 }: BassControlPanelProps) {
+
+  const [showMetadataPreview, setShowMetadataPreview] = useState(false);
 
   const getBtnClass = (strategyId: BassStrategy) => {
     const isActive = selectedStrategy === strategyId;
@@ -135,15 +145,27 @@ export default function BassControlPanel({
               </button>
               <button
                 type="button"
-                onClick={() => onPreviewModeChange('drum-bass')}
+                onClick={() => {
+                  if (!hasPlayableDrumSnapshot) {
+                    if (!hasDrumSnapshot) {
+                      alert(t('noDrumSnapshot', lang));
+                    } else {
+                      alert(t('noPlayableDrumNotes', lang));
+                    }
+                    return;
+                  }
+                  onPreviewModeChange('drum-bass');
+                }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all relative ${
-                  previewMode === 'drum-bass'
-                    ? 'bg-[#D8B56A]/[0.12] text-[#E7C98A] font-bold border border-[#D8B56A]/[0.3]'
-                    : 'text-[#9AA4B5] hover:text-[#E9EDF5] border border-transparent'
+                  !hasPlayableDrumSnapshot
+                    ? 'opacity-40 cursor-not-allowed text-[#9AA4B5]'
+                    : previewMode === 'drum-bass'
+                      ? 'bg-[#D8B56A]/[0.12] text-[#E7C98A] font-bold border border-[#D8B56A]/[0.3]'
+                      : 'text-[#9AA4B5] hover:text-[#E9EDF5] border border-transparent'
                 }`}
               >
                 <span>{t('drumAndBass', lang)}</span>
-                {!hasDrumSnapshot && (
+                {!hasPlayableDrumSnapshot && (
                   <span className="absolute top-0.5 right-0.5 flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
@@ -180,6 +202,76 @@ export default function BassControlPanel({
           </span>
         </div>
       </div>
+
+      {/* Session Metadata Preview */}
+      {sessionMetadata && (
+        <div className="w-full border border-white/[0.06] bg-[#101726]/[0.3] rounded-xl overflow-hidden text-xs">
+          <button
+            type="button"
+            onClick={() => setShowMetadataPreview(!showMetadataPreview)}
+            className="w-full flex items-center justify-between px-3 py-2.5 bg-white/[0.02] hover:bg-white/[0.04] text-[#9AA4B5] font-semibold transition-colors"
+          >
+            <span className="flex items-center gap-1.5">
+              <Sparkles size={12} className="text-[#E7C98A]" />
+              <span>{t('sessionMetadataPreview', lang)}</span>
+            </span>
+            <span className="text-[10px] text-[#E7C98A] font-bold">
+              {showMetadataPreview
+                ? (lang === 'ko' ? '[ 접기 ]' : '[ Hide ]')
+                : (lang === 'ko' ? '[ 펼치기 ]' : '[ Show ]')
+              }
+            </span>
+          </button>
+          {showMetadataPreview && (
+            <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 border-t border-white/[0.04] text-[#E9EDF5] bg-black/[0.1] animate-fadeIn animate-duration-200">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">BPM</span>
+                <span className="font-mono text-sm font-bold text-[#E7C98A]">{sessionMetadata.bpm}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{lang === 'ko' ? '조 / 음계' : 'Key / Scale'}</span>
+                <span className="font-semibold text-[#E7C98A]">
+                  {sessionMetadata.key} {sessionMetadata.scale === 'minor' ? 'Minor' : sessionMetadata.scale === 'major' ? 'Major' : sessionMetadata.scale}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{lang === 'ko' ? '드럼 장르' : 'Genre'}</span>
+                <span className="font-semibold">{sessionMetadata.genrePreset}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{lang === 'ko' ? '그루브' : 'Groove'}</span>
+                <span className="font-semibold">{sessionMetadata.groovePreset}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{lang === 'ko' ? '베이스 전략' : 'Bass Strategy'}</span>
+                <span className="font-semibold text-[#E7C98A]">{sessionMetadata.bassStrategy}</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{lang === 'ko' ? '마디 수' : 'Bars'}</span>
+                <span className="font-semibold">{sessionMetadata.bars} {lang === 'ko' ? '마디' : 'Bars'} ({sessionMetadata.patternLength} steps)</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{t('drumEvents', lang)}</span>
+                <span className="font-mono text-sm font-bold text-emerald-400">
+                  {Math.round(sessionMetadata.density.drums * sessionMetadata.patternLength * 5)}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{t('bassNotes', lang)}</span>
+                <span className="font-mono text-sm font-bold text-[#E7C98A]">
+                  {Math.round(sessionMetadata.density.bass * sessionMetadata.patternLength)}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] text-[#9AA4B5] font-bold uppercase tracking-wider">{t('rhythmIntensity', lang)}</span>
+                <span className="font-semibold uppercase tracking-wide text-rose-400">
+                  {sessionMetadata.rhythmIntensity}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Selectors Group: Key, Scale, Synth Preset */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -294,6 +386,30 @@ export default function BassControlPanel({
             title={lang === 'ko' ? '드문드문 배치된 킥에 맞춰 서스테인이 긴 무거운 서브 베이스 배치' : 'Long sustain sub notes for trap kicks.'}
           >
             {lang === 'ko' ? '트랩 서브' : 'Trap Sub'}
+          </button>
+
+          <button
+            onClick={() => onApplyStrategy('ballad-root-hold')}
+            className={getBtnClass('ballad-root-hold')}
+            title={t('balladRootHoldDesc', lang)}
+          >
+            {t('balladRootHold', lang)}
+          </button>
+
+          <button
+            onClick={() => onApplyStrategy('funk-pocket')}
+            className={getBtnClass('funk-pocket')}
+            title={t('funkPocketBassDesc', lang)}
+          >
+            {t('funkPocketBass', lang)}
+          </button>
+
+          <button
+            onClick={() => onApplyStrategy('reggaeton-dembow')}
+            className={getBtnClass('reggaeton-dembow')}
+            title={t('reggaetonDembowDesc', lang)}
+          >
+            {t('reggaetonDembow', lang)}
           </button>
         </div>
       </div>

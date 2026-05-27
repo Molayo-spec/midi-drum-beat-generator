@@ -224,6 +224,20 @@ export const TRANSLATIONS = {
     bassOnly: '베이스만',
     drumAndBass: '드럼+베이스',
     noDrumSnapshot: '드럼 스냅샷이 없어 베이스만 재생합니다.',
+    noPlayableDrumNotes: '재생 가능한 드럼 노트가 없어 베이스만 재생합니다.',
+
+    sessionMetadataPreview: '세션 메타데이터 미리보기',
+    exportedSessionInfo: '내보낼 세션 정보',
+    drumEvents: '드럼 이벤트 수',
+    bassNotes: '베이스 노트 수',
+    rhythmIntensity: '리듬 강도',
+
+    balladRootHold: '발라드 루트 홀드',
+    funkPocketBass: '펑크 포켓 베이스',
+    reggaetonDembow: '레게톤 뎀보우 베이스',
+    balladRootHoldDesc: '긴 루트음 중심의 절제된 발라드 베이스',
+    funkPocketBassDesc: '짧고 당김 있는 펑크 베이스 포켓',
+    reggaetonDembowDesc: '뎀보우 리듬에 맞춘 탄력 있는 라틴 베이스',
 
     // Velocity Visual Feedback tooltips
     velocity: '벨로시티',
@@ -459,6 +473,20 @@ export const TRANSLATIONS = {
     bassOnly: 'Bass Only',
     drumAndBass: 'Drum + Bass',
     noDrumSnapshot: 'No drum snapshot found. Playing bass only.',
+    noPlayableDrumNotes: 'No playable drum notes found. Playing bass only.',
+
+    sessionMetadataPreview: 'Session Metadata Preview',
+    exportedSessionInfo: 'Exported Session Info',
+    drumEvents: 'Drum Events',
+    bassNotes: 'Bass Notes',
+    rhythmIntensity: 'Rhythm Intensity',
+
+    balladRootHold: 'Ballad Root Hold',
+    funkPocketBass: 'Funk Pocket Bass',
+    reggaetonDembow: 'Reggaeton Dembow Bass',
+    balladRootHoldDesc: 'Sparse sustained root notes for ballad-style basslines',
+    funkPocketBassDesc: 'Short syncopated notes for a funk pocket groove',
+    reggaetonDembowDesc: 'Bouncy bass movement aligned to a dembow groove',
 
     // Velocity Visual Feedback tooltips
     velocity: 'Velocity',

@@ -148,6 +148,9 @@ export function buildSessionMetadata(input: SessionMetadataInput): SessionMetada
     'pop-bounce': 'Pop Bounce Bass',
     'edm-offbeat': 'EDM Offbeat',
     'trap-sub': 'Trap Sub',
+    'ballad-root-hold': 'Ballad Root Hold',
+    'funk-pocket': 'Funk Pocket Bass',
+    'reggaeton-dembow': 'Reggaeton Dembow Bass',
   };
   const bassStrategy = strategyLabels[selectedBassStrategy] || selectedBassStrategy;
 

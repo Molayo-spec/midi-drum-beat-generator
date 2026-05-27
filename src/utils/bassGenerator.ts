@@ -8,7 +8,10 @@ export type BassStrategy =
   | 'indie-pulse'
   | 'pop-bounce'
   | 'edm-offbeat'
-  | 'trap-sub';
+  | 'trap-sub'
+  | 'ballad-root-hold'
+  | 'funk-pocket'
+  | 'reggaeton-dembow';
 
 export function generateBassline(
   drumSnapshot: DrumSnapshot | null,
@@ -154,6 +157,36 @@ export function generateBassline(
 
       setStepNote(idx, getSafeNote(rootNote), 105, desiredLength, 0);
     });
+  }
+  else if (strategy === 'ballad-root-hold') {
+    // Sparse, sustained root notes for ballad-style basslines
+    for (let idx = 0; idx < patternLength; idx += 16) {
+      setStepNote(idx, getSafeNote(rootNote), 85, 6, 0);       // Step 1: Root, length 6
+      setStepNote(idx + 8, getSafeNote(fifthNote), 75, 4, 0);   // Step 9: Fifth, length 4
+      setStepNote(idx + 12, getSafeNote(octaveNote), 70, 2, 0); // Step 13: Soft octave, length 2
+    }
+  }
+  else if (strategy === 'funk-pocket') {
+    // Short syncopated notes for a funk pocket groove
+    for (let idx = 0; idx < patternLength; idx += 16) {
+      setStepNote(idx, getSafeNote(rootNote), 105, 1, 0);       // Step 1
+      setStepNote(idx + 3, getSafeNote(octaveNote), 90, 1, 0);   // Step 4
+      setStepNote(idx + 6, getSafeNote(thirdNote), 95, 1, 0);    // Step 7
+      setStepNote(idx + 9, getSafeNote(rootNote), 85, 1, 0);     // Step 10
+      setStepNote(idx + 11, getSafeNote(fifthNote), 100, 2, 0);  // Step 12
+      setStepNote(idx + 14, getSafeNote(octaveNote), 80, 1, 0);  // Step 15
+    }
+  }
+  else if (strategy === 'reggaeton-dembow') {
+    // Bouncy bass movement aligned to a dembow groove
+    for (let idx = 0; idx < patternLength; idx += 16) {
+      setStepNote(idx, getSafeNote(rootNote), 100, 2, 0);       // Step 1: Root, length 2
+      setStepNote(idx + 3, getSafeNote(fifthNote), 90, 1, 0);    // Step 4: Fifth, length 1
+      setStepNote(idx + 6, getSafeNote(rootNote), 80, 1, 0);     // Step 7: Root, length 1 (soft)
+      setStepNote(idx + 8, getSafeNote(rootNote), 95, 2, 0);     // Step 9: Root, length 2
+      setStepNote(idx + 11, getSafeNote(octaveNote), 90, 1, 0);  // Step 12: Octave, length 1
+      setStepNote(idx + 14, getSafeNote(rootNote), 80, 1, 0);    // Step 15: Root, length 1 (soft pickup)
+    }
   }
 
   // 4. Overlap Guard (Post-processing)
