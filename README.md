@@ -128,3 +128,9 @@ git diff --check
 
 ### 디버그 및 검증 리포트
 - `Export Session MIDI` 또는 개별 MIDI Export 실행 시 브라우저 콘솔(`F12` -> `Console`)에 원본 시퀀서 정보와 파일 바이너리의 tick 단위 데이터 정밀 검증표인 **=== MIDI VALIDATION REPORT ===** 가 자동 출력되어 실시간 회귀 테스트가 가능합니다.
+
+---
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.
